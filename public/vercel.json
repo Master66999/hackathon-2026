@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://hackathon-2026-prrs.onrender.com/api/:path*"
+    }
+  ]
+}
