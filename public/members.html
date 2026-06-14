@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Members — ClubPulse Dashboard</title>
+  <meta name="description" content="Manage club members, view engagement scores, and track leaderboard rankings."/>
+  <link rel="stylesheet" href="/css/styles.css"/>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🏆</div>
+      <h1>ClubPulse</h1>
+      <p>Performance Hub</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="/" class="nav-item">         <span class="nav-icon">📊</span> Dashboard</a>
+      <a href="/members" class="nav-item active"><span class="nav-icon">👥</span> Members</a>
+      <a href="/events" class="nav-item">   <span class="nav-icon">📅</span> Events</a>
+      <a href="/participants" class="nav-item"> <span class="nav-icon">🤝</span> Participants</a>
+      <div class="nav-section-label" style="margin-top:12px">Insights</div>
+      <a href="/analytics" class="nav-item"><span class="nav-icon">📈</span> Analytics</a>
+      <a href="/reports" class="nav-item">  <span class="nav-icon">🤖</span> AI Reports<span class="nav-badge">AI</span></a>
+
+      <div class="nav-section-label" style="margin-top:12px">Management</div>
+      <a href="/scan" class="nav-item">  <span class="nav-icon">📸</span> Scan Attendance</a>
+      <a href="/problems" class="nav-item">  <span class="nav-icon">💡</span> Problem Statements</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-status"><div class="status-dot"></div><div><div style="font-size:12px;font-weight:600">Live Connected</div><div style="font-size:10px;color:var(--text-muted)">MongoDB Active</div></div></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div style="display:flex; align-items:center; gap:12px">
+        <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="topbar-title">
+          <h2>Member Management</h2>
+          <p>Manage club members and track engagement</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div class="search-bar">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="member-search" placeholder="Search members..." oninput="filterMembers()"/>
+        </div>
+        <button class="btn btn-primary" onclick="openModal()">+ Add Member</button>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <!-- Stats Row -->
+      <div class="stats-grid fade-in" style="margin-bottom:24px">
+        <div class="stat-card mint">
+          <span class="stat-icon">👥</span>
+          <div class="stat-label">Total Members</div>
+          <div class="stat-value mint-text" id="sm-total">—</div>
+        </div>
+        <div class="stat-card violet">
+          <span class="stat-icon">✅</span>
+          <div class="stat-label">Active</div>
+          <div class="stat-value violet-text" id="sm-active">—</div>
+        </div>
+        <div class="stat-card warning">
+          <span class="stat-icon">😴</span>
+          <div class="stat-label">Inactive</div>
+          <div class="stat-value warning-text" id="sm-inactive">—</div>
+        </div>
+        <div class="stat-card danger">
+          <span class="stat-icon">⭐</span>
+          <div class="stat-label">Avg Engagement</div>
+          <div class="stat-value danger-text" id="sm-avg">—</div>
+        </div>
+      </div>
+
+      <!-- Members Table -->
+      <div class="card fade-in fade-in-1">
+        <div class="card-header">
+          <div class="card-title"><span class="icon">👥</span> All Members <span id="member-count" class="badge badge-mint" style="margin-left:8px">0</span></div>
+          <select id="role-filter" class="form-select" style="width:160px" onchange="filterMembers()">
+            <option value="">All Roles</option>
+            <option value="President">President</option>
+            <option value="Vice President">Vice President</option>
+            <option value="Secretary">Secretary</option>
+            <option value="Treasurer">Treasurer</option>
+            <option value="Member">Member</option>
+          </select>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Member</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Engagement</th>
+                  <th>Tasks Done</th>
+                  <th>Joined</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="members-tbody">
+                <tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Add New Member</div>
+      <div class="modal-close" onclick="closeModal()">✕</div>
+    </div>
+    <form id="member-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input type="text" class="form-input" id="f-name" required placeholder="e.g. Sarah Ahmed"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email *</label>
+          <input type="email" class="form-input" id="f-email" required placeholder="sarah@example.com"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Role</label>
+          <select class="form-select" id="f-role">
+            <option>Member</option>
+            <option>President</option>
+            <option>Vice President</option>
+            <option>Secretary</option>
+            <option>Treasurer</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-select" id="f-status">
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone</label>
+        <input type="text" class="form-input" id="f-phone" placeholder="+92 300 0000000"/>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px">
+        <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="submit-btn">Add Member</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="notification" class="notification"></div>
+
+<script>
+let allMembers = [], editingId = null;
+
+async function loadMembers() {
+  try {
+    const res = await fetch('/api/members');
+    allMembers = await res.json();
+    updateStats();
+    renderTable(allMembers);
+  } catch(e) {
+    document.getElementById('members-tbody').innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">⚠️</div><h3>Could not connect to server</h3></div></td></tr>`;
+  }
+}
+
+function updateStats() {
+  const active = allMembers.filter(m => m.status === 'active').length;
+  const avg = allMembers.length ? Math.round(allMembers.reduce((s,m) => s + m.engagementScore, 0) / allMembers.length) : 0;
+  document.getElementById('sm-total').textContent = allMembers.length;
+  document.getElementById('sm-active').textContent = active;
+  document.getElementById('sm-inactive').textContent = allMembers.length - active;
+  document.getElementById('sm-avg').textContent = avg + '%';
+  document.getElementById('member-count').textContent = allMembers.length;
+}
+
+function renderTable(members) {
+  const tbody = document.getElementById('members-tbody');
+  if (!members.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">👥</div><h3>No members found</h3><p>Click "Add Member" to get started</p></div></td></tr>`;
+    return;
+  }
+  const avatarColors = ['mint','violet','mint','violet','mint'];
+  tbody.innerHTML = members.map((m,i) => `
+    <tr>
+      <td>
+        <div class="member-info">
+          <div class="avatar avatar-${i%2===0?'mint':'violet'}">${m.name.charAt(0).toUpperCase()}</div>
+          <div>
+            <div class="member-name">${m.name}</div>
+            <div class="member-email">${m.email}</div>
+          </div>
+        </div>
+      </td>
+      <td><span class="badge ${m.role==='President'?'badge-violet':m.role==='Member'?'badge-mint':'badge-warning'}">${m.role}</span></td>
+      <td><span class="badge ${m.status==='active'?'badge-success':'badge-danger'}">${m.status}</span></td>
+      <td>
+        <div style="font-weight:700;color:var(--mint)">${m.engagementScore}%</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${m.engagementScore}%"></div></div>
+      </td>
+      <td><span style="font-weight:600">${m.completedTasks}</span></td>
+      <td style="color:var(--text-muted);font-size:13px">${new Date(m.createdAt).toLocaleDateString()}</td>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-secondary btn-sm" onclick="editMember('${m._id}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteMember('${m._id}','${m.name}')">Delete</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterMembers() {
+  const q = document.getElementById('member-search').value.toLowerCase();
+  const role = document.getElementById('role-filter').value;
+  const filtered = allMembers.filter(m =>
+    (!q || m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q)) &&
+    (!role || m.role === role)
+  );
+  renderTable(filtered);
+}
+
+function openModal(member = null) {
+  editingId = member ? member._id : null;
+  document.getElementById('modal-title').textContent = member ? 'Edit Member' : 'Add New Member';
+  document.getElementById('submit-btn').textContent = member ? 'Save Changes' : 'Add Member';
+  document.getElementById('f-name').value  = member?.name || '';
+  document.getElementById('f-email').value = member?.email || '';
+  document.getElementById('f-role').value  = member?.role || 'Member';
+  document.getElementById('f-status').value= member?.status || 'active';
+  document.getElementById('f-phone').value = member?.phone || '';
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); editingId = null; }
+
+document.getElementById('member-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = {
+    name: document.getElementById('f-name').value,
+    email: document.getElementById('f-email').value,
+    role: document.getElementById('f-role').value,
+    status: document.getElementById('f-status').value,
+    phone: document.getElementById('f-phone').value
+  };
+  try {
+    const url = editingId ? `/api/members/${editingId}` : '/api/members';
+    const method = editingId ? 'PUT' : 'POST';
+    const res = await fetch(url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    if (!res.ok) { const err = await res.json(); throw new Error(err.error); }
+    closeModal();
+    loadMembers();
+    notify(editingId ? 'Member updated!' : 'Member added!', 'success');
+  } catch(err) { notify(err.message, 'error'); }
+});
+
+function editMember(id) {
+  const m = allMembers.find(m => m._id === id);
+  if (m) openModal(m);
+}
+
+async function deleteMember(id, name) {
+  if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+  try {
+    await fetch(`/api/members/${id}`, { method: 'DELETE' });
+    loadMembers();
+    notify('Member deleted.', 'info');
+  } catch(e) { notify('Delete failed.', 'error'); }
+}
+
+function notify(msg, type='info') {
+  const el = document.getElementById('notification');
+  el.textContent = (type==='success'?'✓ ':type==='error'?'✗ ':'ℹ ') + msg;
+  el.className = `notification ${type} show`;
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+loadMembers();
+
+function toggleSidebar() {
+  const sidebar = document.querySelector('.sidebar');
+  let overlay = document.querySelector('.sidebar-overlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.className = 'sidebar-overlay';
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', () => {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('active');
+    });
+  }
+  sidebar.classList.toggle('open');
+  overlay.classList.toggle('active');
+}
+</script>
+</body>
+</html>

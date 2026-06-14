@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Team Registration — ClubPulse</title>
+  <meta name="description" content="Register your team for ClubPulse events and receive your confirmation QR entry pass."/>
+  <link rel="stylesheet" href="/css/styles.css"/>
+  <style>
+    /* Custom styles for standalone public registration form */
+    body {
+      background: radial-gradient(circle at top right, rgba(0, 255, 102, 0.05), transparent 45%),
+                  radial-gradient(circle at bottom left, rgba(124, 58, 237, 0.05), transparent 45%),
+                  #080818;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    .register-container {
+      width: 100%;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    .register-card {
+      background: rgba(15, 15, 40, 0.6);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 40px;
+      box-shadow: var(--shadow);
+    }
+
+    .register-header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .register-header .icon {
+      font-size: 44px;
+      margin-bottom: 12px;
+      display: inline-block;
+      filter: drop-shadow(0 0 10px rgba(0, 255, 102, 0.3));
+    }
+
+    .register-header h1 {
+      font-size: 26px;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--text) 50%, var(--text-muted));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+
+    .register-header p {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #00ff66;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin: 30px 0 15px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    /* Members Grid */
+    .members-input-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      margin-top: 15px;
+    }
+
+    .member-input-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      transition: var(--transition);
+    }
+
+    .member-input-card:hover {
+      border-color: rgba(0, 255, 102, 0.2);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .member-input-card.leader {
+      border-left: 4px solid #00ff66;
+      background: rgba(0, 255, 102, 0.01);
+    }
+
+    .member-card-header {
+      font-size: 13px;
+      font-weight: 700;
+      color: #00ff66;
+      margin-bottom: 15px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .member-card-header span.badge-role {
+      background: rgba(0, 255, 102, 0.1);
+      color: #00ff66;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 10px;
+    }
+
+    /* Success state tickets styling */
+    .success-panel {
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    .success-checkmark {
+      width: 72px;
+      height: 72px;
+      background: rgba(0, 255, 102, 0.1);
+      color: #00ff66;
+      font-size: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+      border: 2px solid rgba(0, 255, 102, 0.3);
+      box-shadow: 0 0 20px rgba(0, 255, 102, 0.2);
+    }
+
+    .tickets-container {
+      margin-top: 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 25px;
+    }
+
+    /* Ticket styling based on provided image */
+    .ticket {
+      display: flex;
+      background-color: #03140a;
+      border: 2px solid #00ff66;
+      border-radius: 16px;
+      box-shadow: 0 0 25px rgba(0, 255, 102, 0.2), inset 0 0 20px rgba(0, 255, 102, 0.05);
+      overflow: hidden;
+      position: relative;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      user-select: none;
+      max-width: 580px;
+      margin: 0 auto;
+      text-align: left;
+    }
+
+    .ticket:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 30px rgba(0, 255, 102, 0.35);
+    }
+
+    .ticket::before, .ticket::after {
+      content: '';
+      position: absolute;
+      left: 75px;
+      width: 20px;
+      height: 20px;
+      background-color: #080818;
+      border: 2px solid #00ff66;
+      border-radius: 50%;
+      z-index: 5;
+    }
+
+    .ticket::before {
+      top: -11px;
+    }
+
+    .ticket::after {
+      bottom: -11px;
+    }
+
+    .ticket-stub {
+      width: 85px;
+      background-color: #052210;
+      border-right: 2px dashed #00ff66;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 0;
+      box-sizing: border-box;
+    }
+
+    .ticket-stub::before, .ticket-stub::after {
+      content: '✦';
+      color: #00ff66;
+      font-size: 16px;
+      text-shadow: 0 0 5px #00ff66;
+    }
+
+    .stub-text {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      transform: rotate(180deg);
+      color: #00ff66;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 5px;
+      text-shadow: 0 0 8px rgba(0, 255, 102, 0.6);
+      text-transform: uppercase;
+    }
+
+    .ticket-content {
+      flex: 1;
+      padding: 25px;
+      position: relative;
+    }
+
+    .ticket-logo-section {
+      display: flex;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .ticket-logo-char {
+      font-size: 26px;
+      margin-right: 8px;
+      line-height: 1;
+    }
+
+    .ticket-brand-name {
+      color: #00ff66;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-shadow: 0 0 5px rgba(0, 255, 102, 0.3);
+    }
+
+    .ticket-event-title {
+      color: #ffffff;
+      font-size: 22px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
+
+    .ticket-event-host {
+      color: #a0c4b2;
+      font-size: 11px;
+      margin-bottom: 20px;
+      font-weight: 500;
+    }
+
+    .ticket-event-host span {
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .ticket-details-box {
+      background-color: rgba(0, 255, 102, 0.03);
+      border: 1px solid rgba(0, 255, 102, 0.15);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 18px;
+    }
+
+    .ticket-detail-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 6px;
+      color: #a0c4b2;
+    }
+
+    .ticket-detail-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .ticket-detail-item strong {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .ticket-detail-item .team-code {
+      color: #00ff66;
+      font-family: monospace;
+      font-weight: 700;
+      text-shadow: 0 0 4px rgba(0, 255, 102, 0.3);
+    }
+
+    .ticket-metadata {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .ticket-meta-item {
+      background-color: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ticket-meta-icon {
+      font-size: 18px;
+    }
+
+    .ticket-meta-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ticket-meta-label {
+      font-size: 9px;
+      color: #88aa98;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .ticket-meta-val {
+      font-size: 12px;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .ticket-qr-block {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .ticket-qr-frame {
+      background-color: #ffffff;
+      padding: 8px;
+      border-radius: 12px;
+      border: 2px solid #00ff66;
+      box-shadow: 0 0 15px rgba(0, 255, 102, 0.15);
+    }
+
+    .ticket-qr-frame img {
+      display: block;
+      width: 130px;
+      height: 130px;
+    }
+
+    .ticket-footer-msg {
+      border-top: 1px solid rgba(0, 255, 102, 0.15);
+      padding-top: 12px;
+      text-align: center;
+    }
+
+    .ticket-footer-text {
+      color: #00ff66;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      text-shadow: 0 0 5px rgba(0, 255, 102, 0.3);
+    }
+
+    .ticket-footer-sub {
+      font-size: 10px;
+      color: #557766;
+      margin-top: 3px;
+    }
+
+    @media (max-width: 520px) {
+      .ticket {
+        flex-direction: column;
+        max-width: 100%;
+      }
+      .ticket-stub {
+        width: 100%;
+        height: auto;
+        border-right: none;
+        border-bottom: 2px dashed #00ff66;
+        flex-direction: row;
+        padding: 12px 20px;
+        justify-content: space-between;
+      }
+      .ticket-stub::before, .ticket-stub::after {
+        content: '✦';
+      }
+      .stub-text {
+        writing-mode: horizontal-tb;
+        transform: none;
+        letter-spacing: 2px;
+        font-size: 14px;
+        margin: 0;
+      }
+      .ticket::before, .ticket::after {
+        left: auto;
+        width: 16px;
+        height: 16px;
+        border: 2px solid #00ff66;
+      }
+      .ticket::before {
+        top: 36px;
+        left: -9px;
+      }
+      .ticket::after {
+        top: 36px;
+        right: -9px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="register-container">
+  <!-- REGISTRATION CARD -->
+  <div class="register-card" id="form-card">
+    <div class="register-header">
+      <div class="icon">🚀</div>
+      <h1>Team Registration</h1>
+      <p>Fill in details to register and generate event gate passes</p>
+    </div>
+
+    <form id="registration-form">
+      <!-- Event Select -->
+      <div class="form-group">
+        <label class="form-label">Target Event *</label>
+        <select class="form-select" id="reg-event" required>
+          <option value="">Loading events...</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Team Name *</label>
+        <input type="text" class="form-input" id="reg-team-name" required placeholder="e.g. Pixel Pioneers" />
+      </div>
+
+      <!-- Members Section -->
+      <div class="section-title">Team Members Details</div>
+      
+      <div class="members-input-grid">
+        <!-- Member 1: Leader (Required) -->
+        <div class="member-input-card leader">
+          <div class="member-card-header">
+            <span>Member 1 (Team Leader)</span>
+            <span class="badge-role">Required</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Full Name *</label>
+            <input type="text" class="form-input" id="m1-name" required placeholder="e.g. Alice Doe" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Email *</label>
+              <input type="email" class="form-input" id="m1-email" required placeholder="leader@example.com" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Phone</label>
+              <input type="tel" class="form-input" id="m1-phone" placeholder="e.g. +91 98765-43210" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Member 2 (Optional) -->
+        <div class="member-input-card">
+          <div class="member-card-header">
+            <span>Member 2</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" class="form-input" id="m2-name" placeholder="e.g. Bob Smith" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Email</label>
+              <input type="email" class="form-input" id="m2-email" placeholder="member2@example.com" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Phone</label>
+              <input type="tel" class="form-input" id="m2-phone" placeholder="e.g. +91 98765-43211" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Member 3 (Optional) -->
+        <div class="member-input-card">
+          <div class="member-card-header">
+            <span>Member 3</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" class="form-input" id="m3-name" placeholder="e.g. Charlie Brown" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Email</label>
+              <input type="email" class="form-input" id="m3-email" placeholder="member3@example.com" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Phone</label>
+              <input type="tel" class="form-input" id="m3-phone" placeholder="e.g. +91 98765-43212" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Member 4 (Optional) -->
+        <div class="member-input-card">
+          <div class="member-card-header">
+            <span>Member 4</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" class="form-input" id="m4-name" placeholder="e.g. Diana Prince" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Email</label>
+              <input type="email" class="form-input" id="m4-email" placeholder="member4@example.com" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Phone</label>
+              <input type="tel" class="form-input" id="m4-phone" placeholder="e.g. +91 98765-43213" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Submit Button -->
+      <div style="margin-top: 30px;">
+        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; height: 46px; font-weight: 700;" id="submit-btn">
+          Submit Registration & Generate Passes
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- SUCCESS CARD -->
+  <div class="register-card" id="success-card" style="display: none;">
+    <div class="success-panel">
+      <div class="success-checkmark">✓</div>
+      <h1 style="font-size: 26px; color: var(--text);">Registration Successful!</h1>
+      <p style="color: var(--text-muted); margin-top: 8px;">Your team has been registered. Unique entry passes are shown below and have been dispatched via email.</p>
+      
+      <!-- Generated Ticket passes list -->
+      <div class="tickets-container" id="tickets-grid-container">
+        <!-- Rendered tickets will go here -->
+      </div>
+      
+      <div style="margin-top: 35px;">
+        <button class="btn btn-ghost" onclick="window.location.reload()" style="width: 200px; justify-content: center;">Register Another Team</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="notification" class="notification"></div>
+
+<script>
+// Load active events from the server
+async function loadEvents() {
+  try {
+    const res = await fetch('/api/events');
+    const events = await res.json();
+    const select = document.getElementById('reg-event');
+    select.innerHTML = '';
+    
+    if (!events.length) {
+      select.innerHTML = '<option value="">No events available</option>';
+      return;
+    }
+    
+    // Check if eventId is passed in URL query
+    const urlParams = new URLSearchParams(window.location.search);
+    const preselectedEventId = urlParams.get('event');
+    
+    // Find if our seeded "BeaconBuild Innovation Sprint 2026" event is in the list
+    const beaconBuildEvent = events.find(e => e.title.includes('BeaconBuild'));
+    
+    events.forEach(e => {
+      // Preselect if: matched URL param, OR (no URL param and this is BeaconBuild event), OR first event in list
+      const isSelected = preselectedEventId 
+        ? e._id === preselectedEventId 
+        : (beaconBuildEvent ? e._id === beaconBuildEvent._id : false);
+        
+      const selectedAttr = isSelected ? 'selected' : '';
+      select.innerHTML += `<option value="${e._id}" ${selectedAttr}>${e.title} (${new Date(e.date).toLocaleDateString()})</option>`;
+    });
+  } catch (err) {
+    notify('Could not load events list.', 'error');
+  }
+}
+
+// Handle Form Submission
+document.getElementById('registration-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const submitBtn = document.getElementById('submit-btn');
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = 'Registering team & generating passes...';
+  
+  // Collect data
+  const eventId = document.getElementById('reg-event').value;
+  const teamName = document.getElementById('reg-team-name').value;
+  
+  // Leader (Member 1)
+  const leader = {
+    name: document.getElementById('m1-name').value,
+    email: document.getElementById('m1-email').value,
+    phone: document.getElementById('m1-phone').value
+  };
+  
+  // Members 2-4
+  const members = [];
+  for (let i = 2; i <= 4; i++) {
+    const name = document.getElementById(`m${i}-name`).value.trim();
+    const email = document.getElementById(`m${i}-email`).value.trim();
+    const phone = document.getElementById(`m${i}-phone`).value.trim();
+    
+    if (name && email) {
+      members.push({ name, email, phone });
+    }
+  }
+  
+  const payload = {
+    teamName,
+    eventId,
+    leader,
+    members
+  };
+  
+  try {
+    const res = await fetch('/api/teams/register', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    });
+    
+    const data = await res.json();
+    
+    if (!res.ok) {
+      throw new Error(data.error || 'Server error. Registration failed.');
+    }
+    
+    // Generate passes view on success
+    const team = data.team;
+    const ticketsContainer = document.getElementById('tickets-grid-container');
+    ticketsContainer.innerHTML = '';
+    
+    // Render ticket for each member
+    team.members.forEach(member => {
+      const isLeader = member.email.toLowerCase() === team.leader.email.toLowerCase();
+      const checkinUrl = `${window.location.protocol}//${window.location.host}/attend?teamId=${team.teamId}&email=${encodeURIComponent(member.email)}&eventId=${eventId}`;
+      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&color=03140a&bgcolor=ffffff&data=${encodeURIComponent(checkinUrl)}`;
+      
+      const ticketHtml = `
+        <div class="ticket">
+          <!-- TICKET STUB (LEFT) -->
+          <div class="ticket-stub">
+            <div class="stub-text">GATE PASS</div>
+          </div>
+          <!-- MAIN TICKET (RIGHT) -->
+          <div class="ticket-content">
+            <!-- Brand Header -->
+            <div class="ticket-logo-section">
+              <span class="ticket-logo-char">💡</span>
+              <span class="ticket-brand-name">BeaconBuild</span>
+            </div>
+
+            <!-- Main Title -->
+            <h2 class="ticket-event-title">INNOVATION SPRINT 2026</h2>
+            <div class="ticket-event-host">
+              HOSTED BY <span>Beacon Developer Community, RAC GSMCOE, RAC Pune Baner</span>
+            </div>
+
+            <!-- QR Code block -->
+            <div class="ticket-qr-block">
+              <div class="ticket-qr-frame">
+                <img src="${qrUrl}" alt="Check-in QR Code" />
+              </div>
+            </div>
+
+            <!-- Team & Participant Badge -->
+            <div class="ticket-details-box">
+              <div class="ticket-detail-item">
+                <span>Team Name</span>
+                <strong>${team.teamName}</strong>
+              </div>
+              <div class="ticket-detail-item">
+                <span>Team ID</span>
+                <span class="team-code">${team.teamId}</span>
+              </div>
+              <div class="ticket-detail-item">
+                <span>Participant</span>
+                <strong>${member.name}</strong>
+              </div>
+              <div class="ticket-detail-item">
+                <span>Role</span>
+                <strong>${isLeader ? 'Team Leader' : 'Team Member'}</strong>
+              </div>
+            </div>
+
+            <!-- Date and Location info -->
+            <div class="ticket-metadata">
+              <div class="ticket-meta-item">
+                <span class="ticket-meta-icon">📅</span>
+                <div class="ticket-meta-info">
+                  <span class="ticket-meta-label">Date</span>
+                  <span class="ticket-meta-val">20th June</span>
+                </div>
+              </div>
+              <div class="ticket-meta-item">
+                <span class="ticket-meta-icon">⏱️</span>
+                <div class="ticket-meta-info">
+                  <span class="ticket-meta-label">Timing</span>
+                  <span class="ticket-meta-val">9 AM - 6 PM</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="ticket-footer-msg">
+              <div class="ticket-footer-text">🎟️ ENTRY IS AVAILABLE ONLY ON SHOWING THIS PASS.</div>
+              <div class="ticket-footer-sub">Show this QR code at the event gate to check in.</div>
+            </div>
+          </div>
+        </div>
+      `;
+      ticketsContainer.innerHTML += ticketHtml;
+    });
+    
+    // Toggle screens
+    document.getElementById('form-card').style.display = 'none';
+    document.getElementById('success-card').style.display = 'block';
+    
+    notify('Team registered successfully!', 'success');
+  } catch (err) {
+    notify(err.message, 'error');
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = 'Submit Registration & Generate Passes';
+  }
+});
+
+function notify(msg, type='info') {
+  const el = document.getElementById('notification');
+  el.textContent = (type==='success'?'✓ ':type==='error'?'✗ ':'ℹ ') + msg;
+  el.className = `notification ${type} show`;
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// Init
+loadEvents();
+</script>
+</body>
+</html>

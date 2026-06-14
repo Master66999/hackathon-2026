@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Participants & Teams — ClubPulse Dashboard</title>
+  <meta name="description" content="View registered teams, their members, and track individual attendance status via QR passes."/>
+  <link rel="stylesheet" href="/css/styles.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🏆</div>
+      <h1>ClubPulse</h1>
+      <p>Performance Hub</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="/" class="nav-item" id="nav-dashboard">
+        <span class="nav-icon">📊</span> Dashboard
+      </a>
+      <a href="/members" class="nav-item" id="nav-members">
+        <span class="nav-icon">👥</span> Members
+      </a>
+      <a href="/events" class="nav-item" id="nav-events">
+        <span class="nav-icon">📅</span> Events
+      </a>
+      <a href="/participants" class="nav-item active" id="nav-participants">
+        <span class="nav-icon">🤝</span> Participants
+      </a>
+
+      <div class="nav-section-label" style="margin-top:12px">Insights</div>
+      <a href="/analytics" class="nav-item" id="nav-analytics">
+        <span class="nav-icon">📈</span> Analytics
+      </a>
+      <a href="/reports" class="nav-item" id="nav-reports">
+        <span class="nav-icon">🤖</span> AI Reports
+        <span class="nav-badge">AI</span>
+      </a>
+
+      <div class="nav-section-label" style="margin-top:12px">Management</div>
+      <a href="/scan" class="nav-item" id="nav-scan">
+        <span class="nav-icon">📸</span> Scan Attendance
+      </a>
+      <a href="/problems" class="nav-item" id="nav-problems">
+        <span class="nav-icon">💡</span> Problem Statements
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-status">
+        <div class="status-dot"></div>
+        <div>
+          <div style="font-size:12px;font-weight:600">Live Connected</div>
+          <div style="font-size:10px;color:var(--text-muted)">MongoDB Active</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <div style="display:flex; align-items:center; gap:12px">
+        <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="topbar-title">
+          <h2>Event Participants & Teams</h2>
+          <p>Manage registrations, generate registration QR codes, and monitor check-ins</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div class="search-bar">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="team-search" placeholder="Search teams or leaders..." oninput="filterTeams()"/>
+        </div>
+        <button class="btn btn-primary" onclick="showRegQRModal()">📱 Registration QR</button>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <!-- KPI STATS -->
+      <div class="stats-grid fade-in" style="margin-bottom: 24px;">
+        <div class="stat-card mint">
+          <span class="stat-icon">🤝</span>
+          <div class="stat-label">Total Teams</div>
+          <div class="stat-value mint-text" id="stat-teams">—</div>
+        </div>
+        <div class="stat-card violet">
+          <span class="stat-icon">👥</span>
+          <div class="stat-label">Total Participants</div>
+          <div class="stat-value violet-text" id="stat-participants">—</div>
+        </div>
+        <div class="stat-card warning">
+          <span class="stat-icon">✅</span>
+          <div class="stat-label">Checked In</div>
+          <div class="stat-value warning-text" id="stat-checked-in">—</div>
+        </div>
+        <div class="stat-card danger">
+          <span class="stat-icon">📈</span>
+          <div class="stat-label">Attendance Rate</div>
+          <div class="stat-value danger-text" id="stat-rate">—%</div>
+        </div>
+      </div>
+
+      <!-- TEAMS TABLE CARD -->
+      <div class="card fade-in fade-in-1">
+        <div class="card-header">
+          <div class="card-title"><span class="icon">👥</span> Registered Teams</div>
+          <select id="event-filter" class="form-select" style="width: 220px;" onchange="filterTeams()">
+            <option value="">All Events</option>
+          </select>
+        </div>
+        <div class="card-body" style="padding: 0;">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Team ID</th>
+                  <th>Team Name</th>
+                  <th>Event Title</th>
+                  <th>Team Leader</th>
+                  <th>Attendance</th>
+                  <th>Evaluations</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="teams-tbody">
+                <tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TEAM DETAILS MODAL -->
+<div class="modal-overlay" id="details-modal">
+  <div class="modal" style="max-width: 600px;">
+    <div class="modal-header">
+      <div class="modal-title" id="details-team-name">Team Details</div>
+      <div class="modal-close" onclick="closeDetailsModal()">✕</div>
+    </div>
+    <div style="background: var(--surface); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 20px; border-left: 4px solid var(--violet);">
+      <div style="font-size: 16px; font-weight: 700; color: var(--mint);" id="details-team-id">TEAM-XXXX</div>
+      <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;" id="details-event-title">Event: ...</div>
+      <div style="font-size: 13px; color: var(--text-muted);" id="details-leader-contact">Leader Email: ...</div>
+    </div>
+    <h3 style="font-size: 15px; margin-bottom: 12px; font-weight: 600; color: var(--text);">Team Members Attendance</h3>
+    <div id="details-members-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 250px; overflow-y: auto;">
+      <!-- Members populate here -->
+    </div>
+    <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
+      <button class="btn btn-ghost" onclick="closeDetailsModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- TEAM EVALUATION MODAL -->
+<div class="modal-overlay" id="evaluation-modal">
+  <div class="modal" style="max-width: 480px;">
+    <div class="modal-header">
+      <div class="modal-title" id="eval-team-name">Evaluate Team</div>
+      <div class="modal-close" onclick="closeEvaluationModal()">✕</div>
+    </div>
+    <form id="evaluation-form" onsubmit="saveEvaluation(event)">
+      <input type="hidden" id="eval-team-id-field" />
+      
+      <div class="form-group">
+        <label class="form-label">Select Round *</label>
+        <select class="form-select" id="eval-round" required onchange="onEvalRoundChange()">
+          <option value="1">Round 1</option>
+          <option value="2">Round 2</option>
+        </select>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Score (0 - 10) *</label>
+        <input type="number" class="form-input" id="eval-score" required min="0" max="10" step="0.1" placeholder="e.g. 8.5" />
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Comments & Notes</label>
+        <textarea class="form-textarea" id="eval-comments" placeholder="Write feedback, design quality notes, or project highlights..." style="min-height: 80px;"></textarea>
+      </div>
+      
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
+        <button type="button" class="btn btn-ghost" onclick="closeEvaluationModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="eval-submit-btn">Save Evaluation</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- GENERAL REGISTRATION QR CODE MODAL -->
+<div class="modal-overlay" id="reg-qr-modal">
+  <div class="modal" style="text-align: center; max-width: 450px;">
+    <div class="modal-header">
+      <div class="modal-title">📱 Scan to Register Team</div>
+      <div class="modal-close" onclick="closeRegQRModal()">✕</div>
+    </div>
+    <p style="color: var(--text-muted); margin-bottom: 16px; font-size: 13px;">
+      Select an event to generate a registration QR. Team leaders can scan it to access the registration form.
+    </p>
+    <div class="form-group" style="margin-bottom: 20px; text-align: left;">
+      <label class="form-label">Event</label>
+      <select id="qr-event-select" class="form-select" onchange="generateRegQR()">
+        <!-- Events populate here -->
+      </select>
+    </div>
+    <div style="display: flex; justify-content: center; margin-bottom: 16px;">
+      <div class="qr-container" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 15px; border-radius: 12px;">
+        <canvas id="reg-qr-canvas"></canvas>
+        <p id="reg-qr-url" style="font-size: 11px; color: var(--mint); margin-top: 8px; word-break: break-all; font-family: monospace;"></p>
+      </div>
+    </div>
+    <div style="margin-top: 20px;">
+      <button class="btn btn-primary" onclick="closeRegQRModal()">Done</button>
+    </div>
+  </div>
+</div>
+
+<div id="notification" class="notification"></div>
+
+<script>
+let allTeams = [];
+let allEvents = [];
+
+async function loadData() {
+  try {
+    const [teamsRes, eventsRes] = await Promise.all([
+      fetch('/api/teams'),
+      fetch('/api/events')
+    ]);
+    allTeams = await teamsRes.json();
+    allEvents = await eventsRes.json();
+    
+    populateFilters();
+    updateStats();
+    renderTable(allTeams);
+  } catch (err) {
+    document.getElementById('teams-tbody').innerHTML = `
+      <tr>
+        <td colspan="7">
+          <div class="empty-state">
+            <div class="empty-icon">⚠️</div>
+            <h3>Could not connect to database</h3>
+            <p>Make sure MongoDB and server are running.</p>
+          </div>
+        </td>
+      </tr>`;
+  }
+}
+
+function populateFilters() {
+  const filterSelect = document.getElementById('event-filter');
+  const qrSelect = document.getElementById('qr-event-select');
+  
+  // Clear existing options, keep "All Events"
+  filterSelect.innerHTML = '<option value="">All Events</option>';
+  qrSelect.innerHTML = '';
+  
+  allEvents.forEach(e => {
+    const optionText = `${e.title} (${new Date(e.date).toLocaleDateString()})`;
+    filterSelect.innerHTML += `<option value="${e._id}">${optionText}</option>`;
+    qrSelect.innerHTML += `<option value="${e._id}">${optionText}</option>`;
+  });
+  
+  // Generate default QR if events exist
+  if (allEvents.length) {
+    generateRegQR();
+  }
+}
+
+function updateStats() {
+  const totalTeams = allTeams.length;
+  let totalParticipants = 0;
+  let totalCheckedIn = 0;
+  
+  allTeams.forEach(t => {
+    totalParticipants += t.members.length;
+    t.members.forEach(m => {
+      if (m.attended) totalCheckedIn++;
+    });
+  });
+  
+  const rate = totalParticipants > 0 ? Math.round((totalCheckedIn / totalParticipants) * 100) : 0;
+  
+  document.getElementById('stat-teams').textContent = totalTeams;
+  document.getElementById('stat-participants').textContent = totalParticipants;
+  document.getElementById('stat-checked-in').textContent = totalCheckedIn;
+  document.getElementById('stat-rate').textContent = `${rate}%`;
+}
+
+function renderTable(teams) {
+  const tbody = document.getElementById('teams-tbody');
+  
+  if (!teams.length) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="7">
+          <div class="empty-state">
+            <div class="empty-icon">🤝</div>
+            <h3>No registered teams yet</h3>
+            <p>Share the QR code with team leaders to register.</p>
+          </div>
+        </td>
+      </tr>`;
+    return;
+  }
+  
+  tbody.innerHTML = teams.map(t => {
+    const eventTitle = t.eventId ? t.eventId.title : 'Unknown Event';
+    const checkedInCount = t.members.filter(m => m.attended).length;
+    const progressPercent = Math.round((checkedInCount / t.members.length) * 100);
+    
+    const r1Evaluated = t.evaluationRound1 && t.evaluationRound1.evaluated;
+    const r2Evaluated = t.evaluationRound2 && t.evaluationRound2.evaluated;
+
+    const r1Badge = r1Evaluated 
+      ? `<span class="badge badge-mint" title="Notes: ${t.evaluationRound1.comments || 'None'}">R1: ${t.evaluationRound1.score}/10</span>` 
+      : `<span class="badge" style="background:rgba(255,255,255,0.03); color:var(--text-muted); border:1px solid var(--border)">R1: Pending</span>`;
+      
+    const r2Badge = r2Evaluated 
+      ? `<span class="badge badge-violet" title="Notes: ${t.evaluationRound2.comments || 'None'}">R2: ${t.evaluationRound2.score}/10</span>` 
+      : `<span class="badge" style="background:rgba(255,255,255,0.03); color:var(--text-muted); border:1px solid var(--border)">R2: Pending</span>`;
+    
+    return `
+      <tr>
+        <td><span style="font-family: monospace; font-weight: 700; color: var(--mint);">${t.teamId}</span></td>
+        <td><div style="font-weight: 600;">${t.teamName}</div></td>
+        <td style="font-size: 13px; color: var(--text-muted);">${eventTitle}</td>
+        <td>
+          <div style="font-weight: 600;">${t.leader.name}</div>
+          <div style="font-size: 11px; color: var(--text-muted);">${t.leader.email}</div>
+        </td>
+        <td>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="flex: 1; min-width: 50px; height: 6px; background: rgba(255,255,255,0.05); border-radius: 3px; overflow: hidden;" title="${t.members.length} total members">
+              <div style="width: ${progressPercent}%; height: 100%; background: var(--mint);"></div>
+            </div>
+            <span style="font-size: 12px; font-weight: 700; color: var(--text-muted);">${checkedInCount}/${t.members.length}</span>
+          </div>
+        </td>
+        <td>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            ${r1Badge}
+            ${r2Badge}
+          </div>
+        </td>
+        <td>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-ghost btn-sm" onclick="showDetailsModal('${t._id}')" style="padding: 6px 10px;">👁️ Members</button>
+            <button class="btn btn-secondary btn-sm" onclick="showEvaluationModal('${t._id}')" style="padding: 6px 10px;">📊 Evaluate</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function filterTeams() {
+  const query = document.getElementById('team-search').value.toLowerCase();
+  const eventId = document.getElementById('event-filter').value;
+  
+  const filtered = allTeams.filter(t => {
+    const matchesSearch = t.teamName.toLowerCase().includes(query) || 
+                          t.leader.name.toLowerCase().includes(query) || 
+                          t.teamId.toLowerCase().includes(query);
+    const matchesEvent = !eventId || (t.eventId && t.eventId._id === eventId);
+    return matchesSearch && matchesEvent;
+  });
+  
+  renderTable(filtered);
+}
+
+function showDetailsModal(teamId) {
+  const team = allTeams.find(t => t._id === teamId);
+  if (!team) return;
+  
+  document.getElementById('details-team-name').textContent = team.teamName;
+  document.getElementById('details-team-id').textContent = team.teamId;
+  document.getElementById('details-event-title').textContent = `Event: ${team.eventId ? team.eventId.title : 'N/A'}`;
+  document.getElementById('details-leader-contact').textContent = `Leader Contact: ${team.leader.name} (${team.leader.email}) · ${team.leader.phone || 'No phone'}`;
+  
+  const membersList = document.getElementById('details-members-list');
+  membersList.innerHTML = team.members.map(m => {
+    const isLeader = m.email.toLowerCase() === team.leader.email.toLowerCase();
+    return `
+      <div class="activity-item" style="justify-content: space-between; padding: 10px 14px; background: rgba(255,255,255,0.02); border-radius: 6px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div class="avatar" style="background: ${isLeader ? 'var(--mint-dim)' : 'rgba(255,255,255,0.03)'}; color: ${isLeader ? 'var(--mint)' : 'var(--text-muted)'}; font-size: 12px; font-weight: 700; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid ${isLeader ? 'var(--mint-dim)' : 'var(--border)'}">
+            ${m.name.charAt(0).toUpperCase()}
+          </div>
+          <div>
+            <div style="font-weight: 600; font-size: 13px;">${m.name} ${isLeader ? '<span style="color: var(--mint); font-size: 10px; font-weight: 700;">(LEADER)</span>' : ''}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">${m.email} · ${m.phone || 'No phone'}</div>
+          </div>
+        </div>
+        <div>
+          ${m.attended 
+            ? `<span class="badge badge-mint" style="font-size: 11px;">✓ Attended<br><span style="font-size: 9px; opacity: 0.8;">${new Date(m.attendedAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span></span>` 
+            : '<span class="badge badge-ghost" style="color: var(--text-dim); background: rgba(255,255,255,0.02); font-size: 11px;">⏱ Pending</span>'
+          }
+        </div>
+      </div>
+    `;
+  }).join('');
+  
+  document.getElementById('details-modal').classList.add('open');
+}
+
+function closeDetailsModal() {
+  document.getElementById('details-modal').classList.remove('open');
+}
+
+let selectedEvalTeam = null;
+
+function showEvaluationModal(teamId) {
+  const team = allTeams.find(t => t._id === teamId);
+  if (!team) return;
+  
+  selectedEvalTeam = team;
+  document.getElementById('eval-team-id-field').value = teamId;
+  document.getElementById('eval-team-name').textContent = `Evaluate Team: ${team.teamName}`;
+  
+  // Set default values based on Round 1 selection
+  onEvalRoundChange();
+  
+  document.getElementById('evaluation-modal').classList.add('open');
+}
+
+function closeEvaluationModal() {
+  document.getElementById('evaluation-modal').classList.remove('open');
+  document.getElementById('evaluation-form').reset();
+  selectedEvalTeam = null;
+}
+
+function onEvalRoundChange() {
+  if (!selectedEvalTeam) return;
+  const round = document.getElementById('eval-round').value;
+  
+  const scoreInput = document.getElementById('eval-score');
+  const commentsInput = document.getElementById('eval-comments');
+  
+  if (round === '1') {
+    const r1 = selectedEvalTeam.evaluationRound1;
+    scoreInput.value = r1 && r1.evaluated ? r1.score : '';
+    commentsInput.value = r1 && r1.evaluated ? r1.comments : '';
+  } else {
+    const r2 = selectedEvalTeam.evaluationRound2;
+    scoreInput.value = r2 && r2.evaluated ? r2.score : '';
+    commentsInput.value = r2 && r2.evaluated ? r2.comments : '';
+  }
+}
+
+async function saveEvaluation(e) {
+  e.preventDefault();
+  const teamId = document.getElementById('eval-team-id-field').value;
+  const round = document.getElementById('eval-round').value;
+  const score = document.getElementById('eval-score').value;
+  const comments = document.getElementById('eval-comments').value;
+  
+  const submitBtn = document.getElementById('eval-submit-btn');
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Saving...';
+  
+  try {
+    const res = await fetch(`/api/teams/${teamId}/evaluate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ round, score, comments })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || 'Failed to save evaluation');
+    }
+    
+    notify('Evaluation scores saved successfully!', 'success');
+    closeEvaluationModal();
+    await loadData();
+  } catch (err) {
+    notify(err.message, 'error');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Save Evaluation';
+  }
+}
+
+function showRegQRModal() {
+  document.getElementById('reg-qr-modal').classList.add('open');
+  if (allEvents.length) {
+    generateRegQR();
+  }
+}
+
+function closeRegQRModal() {
+  document.getElementById('reg-qr-modal').classList.remove('open');
+}
+
+function generateRegQR() {
+  const select = document.getElementById('qr-event-select');
+  const eventId = select.value;
+  if (!eventId) return;
+  
+  const canvas = document.getElementById('reg-qr-canvas');
+  const regUrl = `${window.location.origin}/register?event=${eventId}`;
+  
+  document.getElementById('reg-qr-url').textContent = regUrl;
+  
+  QRCode.toCanvas(canvas, regUrl, { 
+    width: 220, 
+    margin: 1,
+    color: {
+      dark: '#7C3AED', // Violet code styling
+      light: '#FFFFFF'
+    }
+  }, err => {
+    if (err) {
+      notify('QR generation failed', 'error');
+    }
+  });
+}
+
+function notify(msg, type='info') {
+  const el = document.getElementById('notification');
+  el.textContent = (type==='success'?'✓ ':type==='error'?'✗ ':'ℹ ') + msg;
+  el.className = `notification ${type} show`;
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// Initialize
+loadData();
+// Poll for updates every 15s to keep list fresh during test
+setInterval(loadData, 15000);
+
+function toggleSidebar() {
+  const sidebar = document.querySelector('.sidebar');
+  let overlay = document.querySelector('.sidebar-overlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.className = 'sidebar-overlay';
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', () => {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('active');
+    });
+  }
+  sidebar.classList.toggle('open');
+  overlay.classList.toggle('active');
+}
+</script>
+</body>
+</html>

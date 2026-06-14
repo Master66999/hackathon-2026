@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Events — ClubPulse Dashboard</title>
+  <meta name="description" content="Track events, mark attendance, and generate QR codes for your club events."/>
+  <link rel="stylesheet" href="/css/styles.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🏆</div>
+      <h1>ClubPulse</h1>
+      <p>Performance Hub</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="/" class="nav-item">              <span class="nav-icon">📊</span> Dashboard</a>
+      <a href="/members" class="nav-item">       <span class="nav-icon">👥</span> Members</a>
+      <a href="/events" class="nav-item active"> <span class="nav-icon">📅</span> Events</a>
+      <a href="/participants" class="nav-item"> <span class="nav-icon">🤝</span> Participants</a>
+      <div class="nav-section-label" style="margin-top:12px">Insights</div>
+      <a href="/analytics" class="nav-item">     <span class="nav-icon">📈</span> Analytics</a>
+      <a href="/reports" class="nav-item">       <span class="nav-icon">🤖</span> AI Reports<span class="nav-badge">AI</span></a>
+
+      <div class="nav-section-label" style="margin-top:12px">Management</div>
+      <a href="/scan" class="nav-item">       <span class="nav-icon">📸</span> Scan Attendance</a>
+      <a href="/problems" class="nav-item">       <span class="nav-icon">💡</span> Problem Statements</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-status"><div class="status-dot"></div><div><div style="font-size:12px;font-weight:600">Live Connected</div><div style="font-size:10px;color:var(--text-muted)">MongoDB Active</div></div></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div style="display:flex; align-items:center; gap:12px">
+        <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="topbar-title">
+          <h2>Events & Attendance</h2>
+          <p>Create events, track attendance, and generate QR codes</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div class="search-bar">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="event-search" placeholder="Search events..." oninput="filterEvents()"/>
+        </div>
+        <button class="btn btn-primary" onclick="openEventModal()">+ Create Event</button>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <!-- Stats -->
+      <div class="stats-grid fade-in" style="margin-bottom:24px">
+        <div class="stat-card mint">
+          <span class="stat-icon">📅</span>
+          <div class="stat-label">Total Events</div>
+          <div class="stat-value mint-text" id="se-total">—</div>
+        </div>
+        <div class="stat-card violet">
+          <span class="stat-icon">⏰</span>
+          <div class="stat-label">Upcoming</div>
+          <div class="stat-value violet-text" id="se-upcoming">—</div>
+        </div>
+        <div class="stat-card warning">
+          <span class="stat-icon">✅</span>
+          <div class="stat-label">Completed</div>
+          <div class="stat-value warning-text" id="se-completed">—</div>
+        </div>
+        <div class="stat-card danger">
+          <span class="stat-icon">👥</span>
+          <div class="stat-label">Avg Attendance</div>
+          <div class="stat-value danger-text" id="se-avg">—</div>
+        </div>
+      </div>
+
+      <!-- Events Grid -->
+      <div class="card fade-in fade-in-1">
+        <div class="card-header">
+          <div class="card-title"><span class="icon">📅</span> All Events</div>
+          <select id="status-filter" class="form-select" style="width:160px" onchange="filterEvents()">
+            <option value="">All Status</option>
+            <option value="upcoming">Upcoming</option>
+            <option value="ongoing">Ongoing</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th>Location</th>
+                  <th>Attendees</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="events-tbody">
+                <tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE/EDIT EVENT MODAL -->
+<div class="modal-overlay" id="event-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="event-modal-title">Create New Event</div>
+      <div class="modal-close" onclick="closeEventModal()">✕</div>
+    </div>
+    <form id="event-form">
+      <div class="form-group">
+        <label class="form-label">Event Title *</label>
+        <input type="text" class="form-input" id="ef-title" required placeholder="e.g. Annual General Meeting"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-textarea" id="ef-desc" placeholder="What's this event about?"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Date & Time *</label>
+          <input type="datetime-local" class="form-input" id="ef-date" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Type</label>
+          <select class="form-select" id="ef-type">
+            <option>Meeting</option>
+            <option>Workshop</option>
+            <option>Social</option>
+            <option>Competition</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Location</label>
+          <input type="text" class="form-input" id="ef-location" placeholder="Club Hall / Room 101"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-select" id="ef-status">
+            <option value="upcoming">Upcoming</option>
+            <option value="ongoing">Ongoing</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Max Capacity</label>
+        <input type="number" class="form-input" id="ef-capacity" value="50" min="1"/>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px">
+        <button type="button" class="btn btn-ghost" onclick="closeEventModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="event-submit-btn">Create Event</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ATTENDANCE MODAL -->
+<div class="modal-overlay" id="attend-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📋 Mark Attendance</div>
+      <div class="modal-close" onclick="closeAttendModal()">✕</div>
+    </div>
+    <div id="attend-event-info" style="background:var(--surface);border-radius:var(--radius-sm);padding:14px;margin-bottom:20px"></div>
+    
+    <!-- Tab Controls -->
+    <div class="tabs-header" style="display:flex;gap:10px;margin-bottom:15px;border-bottom:1px solid var(--border);padding-bottom:8px">
+      <button class="btn btn-secondary btn-sm" id="tab-members-btn" onclick="switchAttendTab('members')" style="flex:1">👥 Club Members</button>
+      <button class="btn btn-ghost btn-sm" id="tab-teams-btn" onclick="switchAttendTab('teams')" style="flex:1">🤝 Team Participants</button>
+    </div>
+
+    <!-- Lists -->
+    <div id="attend-members-list" style="max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:8px"></div>
+    <div id="attend-teams-list" style="max-height:320px;overflow-y:auto;display:none;flex-direction:column;gap:8px"></div>
+
+    <div style="margin-top:16px;display:flex;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeAttendModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- QR CODE MODAL -->
+<div class="modal-overlay" id="qr-modal">
+  <div class="modal" style="text-align:center">
+    <div class="modal-header">
+      <div class="modal-title">📱 Event QR Code</div>
+      <div class="modal-close" onclick="document.getElementById('qr-modal').classList.remove('open')">✕</div>
+    </div>
+    <p style="color:var(--text-muted);margin-bottom:20px;font-size:14px" id="qr-event-name"></p>
+    <div style="display:flex;justify-content:center;margin-bottom:16px">
+      <div class="qr-container">
+        <canvas id="qr-canvas"></canvas>
+        <p id="qr-label">Scan to mark attendance</p>
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--text-dim)">Share this QR code at your event for quick attendance tracking</p>
+    <div style="margin-top:20px">
+      <button class="btn btn-primary" onclick="document.getElementById('qr-modal').classList.remove('open')">Done</button>
+    </div>
+  </div>
+</div>
+
+<div id="notification" class="notification"></div>
+
+<script>
+let allEvents = [], allMembers = [], editingEventId = null, currentEventDetails = null;
+
+async function loadData() {
+  try {
+    const [evRes, memRes] = await Promise.all([fetch('/api/events'), fetch('/api/members')]);
+    allEvents  = await evRes.json();
+    allMembers = await memRes.json();
+    updateStats();
+    renderTable(allEvents);
+  } catch(e) {
+    document.getElementById('events-tbody').innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">⚠️</div><h3>Cannot connect to server</h3></div></td></tr>`;
+  }
+}
+
+function updateStats() {
+  const upcoming  = allEvents.filter(e => e.status === 'upcoming').length;
+  const completed = allEvents.filter(e => e.status === 'completed').length;
+  const avgAtt = allEvents.length
+    ? Math.round(allEvents.reduce((s,e) => s + (e.attendees?.length||0), 0) / allEvents.length)
+    : 0;
+  document.getElementById('se-total').textContent     = allEvents.length;
+  document.getElementById('se-upcoming').textContent  = upcoming;
+  document.getElementById('se-completed').textContent = completed;
+  document.getElementById('se-avg').textContent       = avgAtt;
+}
+
+function renderTable(events) {
+  const tbody = document.getElementById('events-tbody');
+  if (!events.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📅</div><h3>No events yet</h3><p>Click "Create Event" to add one</p></div></td></tr>`;
+    return;
+  }
+  const statusBadge = { upcoming:'badge-violet', ongoing:'badge-mint', completed:'badge-success', cancelled:'badge-danger' };
+  const typeIcon = { Meeting:'🤝', Workshop:'🛠️', Social:'🎉', Competition:'🏆', Other:'📌' };
+  tbody.innerHTML = events.map(ev => {
+    const d = new Date(ev.date);
+    return `<tr>
+      <td>
+        <div>
+          <div style="font-weight:600">${ev.title}</div>
+          <div style="font-size:12px;color:var(--text-muted)">${ev.description?.substring(0,50)||'No description'}${ev.description?.length>50?'...':''}</div>
+        </div>
+      </td>
+      <td>
+        <div style="font-weight:600">${d.toLocaleDateString()}</div>
+        <div style="font-size:12px;color:var(--text-muted)">${d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</div>
+      </td>
+      <td><span class="badge badge-mint">${typeIcon[ev.type]||'📌'} ${ev.type}</span></td>
+      <td style="color:var(--text-muted);font-size:13px">📍 ${ev.location||'TBD'}</td>
+      <td>
+        <span style="font-weight:700;color:var(--mint)">${ev.attendees?.length||0}</span>
+        <span style="color:var(--text-dim);font-size:12px"> / ${ev.maxCapacity}</span>
+      </td>
+      <td><span class="badge ${statusBadge[ev.status]||'badge-mint'}">${ev.status}</span></td>
+      <td>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <button class="btn btn-secondary btn-sm" onclick="showAttendModal('${ev._id}')">👥 Attend</button>
+          <button class="btn btn-ghost btn-sm" onclick="showQR('${ev._id}','${ev.title.replace(/'/g,"\\'")}')">📱 QR</button>
+          <button class="btn btn-ghost btn-sm" onclick="editEvent('${ev._id}')">✏️</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteEvent('${ev._id}','${ev.title.replace(/'/g,"\\'")}')">🗑️</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function filterEvents() {
+  const q = document.getElementById('event-search').value.toLowerCase();
+  const st = document.getElementById('status-filter').value;
+  renderTable(allEvents.filter(e =>
+    (!q || e.title.toLowerCase().includes(q) || e.location?.toLowerCase().includes(q)) &&
+    (!st || e.status === st)
+  ));
+}
+
+function openEventModal(ev = null) {
+  editingEventId = ev ? ev._id : null;
+  document.getElementById('event-modal-title').textContent = ev ? 'Edit Event' : 'Create New Event';
+  document.getElementById('event-submit-btn').textContent = ev ? 'Save Changes' : 'Create Event';
+  document.getElementById('ef-title').value    = ev?.title || '';
+  document.getElementById('ef-desc').value     = ev?.description || '';
+  document.getElementById('ef-date').value     = ev ? new Date(ev.date).toISOString().slice(0,16) : '';
+  document.getElementById('ef-type').value     = ev?.type || 'Meeting';
+  document.getElementById('ef-location').value = ev?.location || '';
+  document.getElementById('ef-status').value   = ev?.status || 'upcoming';
+  document.getElementById('ef-capacity').value = ev?.maxCapacity || 50;
+  document.getElementById('event-modal').classList.add('open');
+}
+
+function closeEventModal() { document.getElementById('event-modal').classList.remove('open'); editingEventId = null; }
+
+document.getElementById('event-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = {
+    title: document.getElementById('ef-title').value,
+    description: document.getElementById('ef-desc').value,
+    date: document.getElementById('ef-date').value,
+    type: document.getElementById('ef-type').value,
+    location: document.getElementById('ef-location').value,
+    status: document.getElementById('ef-status').value,
+    maxCapacity: Number(document.getElementById('ef-capacity').value)
+  };
+  try {
+    const url = editingEventId ? `/api/events/${editingEventId}` : '/api/events';
+    const method = editingEventId ? 'PUT' : 'POST';
+    const res = await fetch(url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    if (!res.ok) { const err = await res.json(); throw new Error(err.error); }
+    closeEventModal();
+    loadData();
+    notify(editingEventId ? 'Event updated!' : 'Event created!', 'success');
+  } catch(err) { notify(err.message, 'error'); }
+});
+
+function editEvent(id) {
+  const ev = allEvents.find(e => e._id === id);
+  if (ev) openEventModal(ev);
+}
+
+async function deleteEvent(id, title) {
+  if (!confirm(`Delete "${title}"?`)) return;
+  await fetch(`/api/events/${id}`, { method: 'DELETE' });
+  loadData();
+  notify('Event deleted.', 'info');
+}
+
+async function showAttendModal(eventId) {
+  try {
+    const res = await fetch(`/api/events/${eventId}`);
+    const ev = await res.json();
+    if (!res.ok) throw new Error(ev.error || 'Failed to load event');
+
+    currentEventDetails = ev;
+    const attendedIds = ev.attendees.map(a => a._id || a);
+    
+    // Count team members checked in
+    let teamAttendedCount = 0;
+    if (ev.teams) {
+      ev.teams.forEach(t => {
+        t.members.forEach(m => {
+          if (m.attended) teamAttendedCount++;
+        });
+      });
+    }
+
+    const totalAttending = attendedIds.length + teamAttendedCount;
+
+    document.getElementById('attend-event-info').innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <div>
+          <div style="font-weight:700;font-size:15px">${ev.title}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:4px">📍 ${ev.location} · ${new Date(ev.date).toLocaleDateString()}</div>
+          <div style="font-size:12px;color:var(--mint);margin-top:6px">✅ ${totalAttending} attending (${attendedIds.length} members, ${teamAttendedCount} team members)</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="downloadParticipantSheet()" style="padding: 6px 12px; font-size: 12.5px;">⬇️ Print Sheet</button>
+      </div>
+    `;
+
+    // Render club members
+    const membersList = document.getElementById('attend-members-list');
+    if (!allMembers.length) {
+      membersList.innerHTML = `<div class="empty-state"><div class="empty-icon">👥</div><h3>No members available</h3></div>`;
+    } else {
+      membersList.innerHTML = allMembers.map(m => {
+        const attended = attendedIds.includes(m._id);
+        return `<div class="activity-item" style="justify-content:space-between">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="avatar avatar-mint">${m.name.charAt(0)}</div>
+            <div>
+              <div style="font-weight:600;font-size:13px">${m.name}</div>
+              <div style="font-size:11px;color:var(--text-muted)">${m.role}</div>
+            </div>
+          </div>
+          ${attended
+            ? `<span class="badge badge-mint">✓ Attended</span>`
+            : `<button class="btn btn-secondary btn-sm" onclick="markAttend('${eventId}','${m._id}')">Mark Present</button>`
+          }
+        </div>`;
+      }).join('');
+    }
+
+    // Render team participants
+    const teamsList = document.getElementById('attend-teams-list');
+    if (!ev.teams || !ev.teams.length) {
+      teamsList.innerHTML = `<div class="empty-state"><div class="empty-icon">🤝</div><h3>No registered teams yet</h3><p>Teams registering for this event will show up here.</p></div>`;
+    } else {
+      let teamsHtml = '';
+      ev.teams.forEach(t => {
+        t.members.forEach(m => {
+          const isLeader = m.email.toLowerCase() === t.leader.email.toLowerCase();
+          teamsHtml += `<div class="activity-item" style="justify-content:space-between">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="avatar avatar-violet">${m.name.charAt(0)}</div>
+              <div>
+                <div style="font-weight:600;font-size:13px">${m.name} <span style="font-size: 10px; color: var(--text-muted);">(${t.teamName})</span></div>
+                <div style="font-size:11px;color:var(--text-muted)">${isLeader ? 'Leader' : 'Member'} · ${m.email}</div>
+              </div>
+            </div>
+            ${m.attended
+              ? `<span class="badge badge-mint">✓ Attended</span>`
+              : `<button class="btn btn-secondary btn-sm" onclick="markTeamMemberAttend('${eventId}','${t.teamId}','${m.email}')">Mark Present</button>`
+            }
+          </div>`;
+        });
+      });
+      teamsList.innerHTML = teamsHtml;
+    }
+
+    // Default to the members tab
+    switchAttendTab('members');
+
+    document.getElementById('attend-modal').classList.add('open');
+  } catch (err) {
+    notify(err.message, 'error');
+  }
+}
+
+function switchAttendTab(tab) {
+  const mBtn = document.getElementById('tab-members-btn');
+  const tBtn = document.getElementById('tab-teams-btn');
+  const mList = document.getElementById('attend-members-list');
+  const tList = document.getElementById('attend-teams-list');
+
+  if (tab === 'members') {
+    mBtn.className = 'btn btn-secondary btn-sm';
+    tBtn.className = 'btn btn-ghost btn-sm';
+    mList.style.display = 'flex';
+    tList.style.display = 'none';
+  } else {
+    mBtn.className = 'btn btn-ghost btn-sm';
+    tBtn.className = 'btn btn-secondary btn-sm';
+    mList.style.display = 'none';
+    tList.style.display = 'flex';
+  }
+}
+
+async function markTeamMemberAttend(eventId, teamId, email) {
+  try {
+    const res = await fetch(`/api/teams/attend?teamId=${teamId}&email=${encodeURIComponent(email)}&eventId=${eventId}`);
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || 'Failed to mark team attendance');
+    }
+    notify('Attendance marked for ' + data.details.memberName + '!', 'success');
+    // Refresh modal & list
+    showAttendModal(eventId);
+    loadData();
+  } catch (err) {
+    notify(err.message, 'error');
+  }
+}
+
+function closeAttendModal() { document.getElementById('attend-modal').classList.remove('open'); }
+
+async function markAttend(eventId, memberId) {
+  try {
+    await fetch(`/api/events/${eventId}/attend/${memberId}`, { method: 'POST' });
+    loadData();
+    closeAttendModal();
+    notify('Attendance marked!', 'success');
+  } catch(e) { notify('Error marking attendance', 'error'); }
+}
+
+async function showQR(eventId, title) {
+  document.getElementById('qr-event-name').textContent = title;
+  document.getElementById('qr-label').textContent = 'Scan to mark attendance';
+  document.getElementById('qr-modal').classList.add('open');
+  const canvas = document.getElementById('qr-canvas');
+  QRCode.toCanvas(canvas, `${window.location.origin}/events?attend=${eventId}`, { width: 200, margin: 2 }, err => {
+    if (err) notify('QR generation failed', 'error');
+  });
+}
+
+function downloadParticipantSheet() {
+  if (!currentEventDetails) return;
+  const ev = currentEventDetails;
+  
+  const printWindow = window.open('', '_blank');
+  
+  let teamsHtml = '';
+  if (!ev.teams || ev.teams.length === 0) {
+    teamsHtml = '<tr><td colspan="6" style="text-align:center; padding:20px; color:#888;">No teams registered.</td></tr>';
+  } else {
+    ev.teams.forEach((t, index) => {
+      const isAllocated = !!t.allocatedProblem;
+      const probTitle = isAllocated ? t.allocatedProblem.title : 'None';
+      const probDesc = isAllocated ? t.allocatedProblem.description : 'N/A';
+      const reasoning = isAllocated ? t.allocationReasoning : 'N/A';
+
+      // Check if all members attended
+      const attendedCount = t.members.filter(m => m.attended).length;
+      const totalCount = t.members.length;
+      const statusBadge = `<span class="badge ${attendedCount > 0 ? 'badge-attended' : 'badge-pending'}">${attendedCount}/${totalCount} Present</span>`;
+
+      // Get member list
+      const membersList = t.members.map(m => {
+        const isL = m.email.toLowerCase() === t.leader.email.toLowerCase();
+        return `<li><strong>${m.name}</strong> (${isL ? 'Leader' : 'Member'}) - ${m.email} [${m.attended ? 'Attended' : 'Absent'}]</li>`;
+      }).join('');
+
+      teamsHtml += `
+        <tr>
+          <td style="font-weight: bold; font-family: monospace;">${t.teamId}</td>
+          <td>
+            <div style="font-weight: bold; color: #7C3AED; font-size: 14px;">${t.teamName}</div>
+            <div style="font-size: 11px; color: #555; margin-top: 4px;">Registered on: ${new Date(t.createdAt).toLocaleDateString()}</div>
+          </td>
+          <td>
+            <div style="font-weight: 600;">${t.leader.name}</div>
+            <div style="font-size: 11px; color: #666;">${t.leader.email}</div>
+            <div style="font-size: 11px; color: #666;">${t.leader.phone || 'N/A'}</div>
+          </td>
+          <td>
+            <ul style="margin: 0; padding-left: 15px; font-size: 11px; line-height: 1.4;">
+              ${membersList}
+            </ul>
+          </td>
+          <td>
+            ${isAllocated ? `
+              <div style="font-weight: 700; color: #008f72; font-size: 13px;">💡 ${probTitle}</div>
+              <div style="font-size: 11px; color: #666; margin-top: 4px; line-height: 1.4;">${probDesc}</div>
+              <div style="font-size: 10px; color: #7C3AED; background: #f0ebfa; padding: 4px 6px; border-radius: 4px; margin-top: 6px; font-style: italic;">
+                🧠 <strong>AI:</strong> ${reasoning}
+              </div>
+            ` : `
+              <span style="color:#999; font-style:italic; font-size: 12px;">Not Allocated</span>
+            `}
+          </td>
+          <td>${statusBadge}</td>
+        </tr>
+      `;
+    });
+  }
+
+  // Club members list table
+  let membersHtml = '';
+  if (!allMembers.length) {
+    membersHtml = '<tr><td colspan="4" style="text-align:center; padding:15px; color:#888;">No club members.</td></tr>';
+  } else {
+    const attendedIds = ev.attendees.map(a => a._id || a);
+    allMembers.forEach(m => {
+      const attended = attendedIds.includes(m._id);
+      membersHtml += `
+        <tr>
+          <td><strong>${m.name}</strong></td>
+          <td>${m.role}</td>
+          <td>${m.email}</td>
+          <td><span class="badge ${attended ? 'badge-attended' : 'badge-pending'}">${attended ? '✓ Attended' : '⏳ Absent'}</span></td>
+        </tr>
+      `;
+    });
+  }
+
+  printWindow.document.write(`
+    <html>
+      <head>
+        <title>${ev.title} - Participant Sheet</title>
+        <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+        <style>
+          body {
+            font-family: 'Outfit', sans-serif;
+            color: #222;
+            background: #fff;
+            padding: 30px;
+            margin: 0;
+          }
+          .header {
+            border-bottom: 2px solid #7C3AED;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+          }
+          .title {
+            font-size: 26px;
+            font-weight: 800;
+            color: #0F0F28;
+            margin: 0;
+          }
+          .subtitle {
+            font-size: 14px;
+            color: #666;
+            margin-top: 6px;
+          }
+          .logo {
+            font-size: 28px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #00D4AA, #7C3AED);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+          }
+          h2 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #0F0F28;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            border-left: 4px solid #00D4AA;
+            padding-left: 10px;
+          }
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+          }
+          th, td {
+            text-align: left;
+            padding: 12px;
+            font-size: 12px;
+            border-bottom: 1px solid #eee;
+            vertical-align: top;
+          }
+          th {
+            background-color: #f7f7fa;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 11px;
+            color: #555;
+            letter-spacing: 0.5px;
+          }
+          .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+          }
+          .badge-attended {
+            background-color: #e6faf6;
+            color: #00a884;
+            border: 1px solid rgba(0, 168, 132, 0.2);
+          }
+          .badge-pending {
+            background-color: #fff8eb;
+            color: #d97706;
+            border: 1px solid rgba(217, 119, 6, 0.2);
+          }
+          @media print {
+            body { padding: 0; }
+            .no-print { display: none; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div>
+            <div class="title">${ev.title}</div>
+            <div class="subtitle">📍 Venue: ${ev.location} &nbsp;|&nbsp; 📅 Date: ${new Date(ev.date).toLocaleDateString()}</div>
+          </div>
+          <div class="logo">ClubPulse</div>
+        </div>
+        
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;" class="no-print">
+          <button onclick="window.print()" style="padding: 10px 20px; background-color:#7C3AED; color:#fff; border:none; border-radius:6px; cursor:pointer; font-weight:600; font-family:'Outfit'; font-size:13px; box-shadow: 0 4px 12px rgba(124,58,237,0.2);">🖨️ Print / Save as PDF</button>
+        </div>
+
+        <h2>Hackathon Registered Teams & Problem Statements</h2>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 10%">Team ID</th>
+              <th style="width: 20%">Team Details</th>
+              <th style="width: 20%">Leader Details</th>
+              <th style="width: 20%">Team Members</th>
+              <th style="width: 20%">Allocated Topic</th>
+              <th style="width: 10%">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${teamsHtml}
+          </tbody>
+        </table>
+
+        <h2>Individual Club Members Attendance</h2>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 25%">Name</th>
+              <th style="width: 25%">Role</th>
+              <th style="width: 35%">Email</th>
+              <th style="width: 15%">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${membersHtml}
+          </tbody>
+        </table>
+      </body>
+    </html>
+  `);
+  printWindow.document.close();
+}
+
+function notify(msg, type='info') {
+  const el = document.getElementById('notification');
+  el.textContent = (type==='success'?'✓ ':type==='error'?'✗ ':'ℹ ') + msg;
+  el.className = `notification ${type} show`;
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+loadData();
+
+function toggleSidebar() {
+  const sidebar = document.querySelector('.sidebar');
+  let overlay = document.querySelector('.sidebar-overlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.className = 'sidebar-overlay';
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', () => {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('active');
+    });
+  }
+  sidebar.classList.toggle('open');
+  overlay.classList.toggle('active');
+}
+</script>
+</body>
+</html>

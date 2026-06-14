@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Reports — ClubPulse Dashboard</title>
+  <meta name="description" content="Generate AI-powered monthly performance summaries and predictions using OpenAI GPT."/>
+  <link rel="stylesheet" href="/css/styles.css"/>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🏆</div>
+      <h1>ClubPulse</h1>
+      <p>Performance Hub</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="/" class="nav-item">               <span class="nav-icon">📊</span> Dashboard</a>
+      <a href="/members" class="nav-item">        <span class="nav-icon">👥</span> Members</a>
+      <a href="/events" class="nav-item">         <span class="nav-icon">📅</span> Events</a>
+      <a href="/participants" class="nav-item">   <span class="nav-icon">🤝</span> Participants</a>
+      <div class="nav-section-label" style="margin-top:12px">Insights</div>
+      <a href="/analytics" class="nav-item">      <span class="nav-icon">📈</span> Analytics</a>
+      <a href="/reports" class="nav-item active"> <span class="nav-icon">🤖</span> AI Reports<span class="nav-badge">AI</span></a>
+
+      <div class="nav-section-label" style="margin-top:12px">Management</div>
+      <a href="/scan" class="nav-item">      <span class="nav-icon">📸</span> Scan Attendance</a>
+      <a href="/problems" class="nav-item">      <span class="nav-icon">💡</span> Problem Statements</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-status"><div class="status-dot"></div><div><div style="font-size:12px;font-weight:600">Live Connected</div><div style="font-size:10px;color:var(--text-muted)">MongoDB Active</div></div></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div style="display:flex; align-items:center; gap:12px">
+        <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="topbar-title">
+          <h2>AI-Powered Reports</h2>
+          <p>Generate intelligent summaries and predictions with OpenAI GPT</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-sm" id="copy-btn" onclick="copyReport()" style="display:none">📋 Copy</button>
+        <button class="btn btn-ghost btn-sm" id="export-btn" onclick="exportReport()" style="display:none">⬇️ Export</button>
+        <button class="btn btn-primary" id="gen-btn" onclick="generateReport()">🤖 Generate Report</button>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <!-- API Key Setup Banner -->
+      <div class="card fade-in" id="api-setup-card" style="margin-bottom:20px;border-color:rgba(124,58,237,0.3);background:linear-gradient(135deg,var(--card),rgba(124,58,237,0.05))">
+        <div class="card-body">
+          <div class="api-setup-flex" style="display:flex;align-items:flex-start;gap:16px">
+            <div style="font-size:32px">🔑</div>
+            <div style="flex:1">
+              <div style="font-size:16px;font-weight:700;margin-bottom:6px">OpenAI API Key Setup</div>
+              <div style="font-size:13px;color:var(--text-muted);line-height:1.7">
+                To use AI report generation, add your OpenAI API key in the <code style="background:var(--surface);padding:2px 6px;border-radius:4px;color:var(--mint)">.env</code> file:<br/>
+                <code style="background:var(--surface);padding:4px 10px;border-radius:4px;color:var(--mint);display:inline-block;margin-top:6px">OPENAI_API_KEY=sk-...</code>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+              <span class="badge badge-violet">GPT-4o-mini</span>
+              <span id="api-status" class="badge badge-warning">⏳ Not Tested</span>
+              <button class="btn btn-secondary btn-sm" onclick="testApiKey()">Test Key</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Stats for Report -->
+      <div class="stats-grid fade-in fade-in-1" style="margin-bottom:24px" id="report-stats">
+        <div class="stat-card mint"><span class="stat-icon">👥</span><div class="stat-label">Members</div><div class="stat-value mint-text" id="rs-members">—</div></div>
+        <div class="stat-card violet"><span class="stat-icon">📅</span><div class="stat-label">Events Completed</div><div class="stat-value violet-text" id="rs-events">—</div></div>
+        <div class="stat-card warning"><span class="stat-icon">✅</span><div class="stat-label">Tasks Done</div><div class="stat-value warning-text" id="rs-tasks">—</div></div>
+        <div class="stat-card danger"><span class="stat-icon">🏆</span><div class="stat-label">Top Performer</div><div class="stat-value" id="rs-top" style="font-size:16px;color:var(--mint)">—</div></div>
+      </div>
+
+      <!-- Main Report Area -->
+      <div class="grid-60-40 fade-in fade-in-2">
+        <!-- Report Output -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">📝</span> Monthly Performance Report</div>
+            <span id="report-badge" class="badge badge-mint" style="display:none">✓ Generated</span>
+          </div>
+          <div class="card-body">
+            <!-- Initial State -->
+            <div id="report-empty" style="display:flex;flex-direction:column;align-items:center;padding:60px 20px;text-align:center">
+              <div style="font-size:64px;margin-bottom:20px">🤖</div>
+              <h3 style="font-size:18px;font-weight:700;margin-bottom:8px">Ready to Generate</h3>
+              <p style="color:var(--text-muted);font-size:14px;margin-bottom:24px">Click the button above to generate an AI-powered monthly performance summary using your live club data.</p>
+              <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+                <div class="badge badge-mint">📊 Live Data Analysis</div>
+                <div class="badge badge-violet">🧠 GPT-4o-mini</div>
+                <div class="badge badge-warning">⚡ 10 second generation</div>
+              </div>
+            </div>
+            <!-- Loading State -->
+            <div id="report-loading" style="display:none;flex-direction:column;align-items:center;padding:60px 20px;text-align:center">
+              <div class="spinner" style="width:48px;height:48px;margin-bottom:20px"></div>
+              <h3 style="font-size:16px;font-weight:700;margin-bottom:8px">Generating Report...</h3>
+              <p style="color:var(--text-muted);font-size:13px" id="loading-msg">Analyzing club data with AI...</p>
+            </div>
+            <!-- Report Content -->
+            <div id="report-content" style="display:none">
+              <div class="ai-report-box" id="report-text"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar: Prediction + History -->
+        <div style="display:flex;flex-direction:column;gap:20px">
+          <!-- AI Prediction -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="icon">🔮</span> Performance Prediction</div>
+              <button class="btn btn-secondary btn-sm" onclick="getPrediction()">Predict</button>
+            </div>
+            <div class="card-body">
+              <div id="prediction-area">
+                <div style="text-align:center;padding:30px;color:var(--text-muted)">
+                  <div style="font-size:36px;margin-bottom:12px">🔮</div>
+                  <p style="font-size:13px">Click "Predict" to get AI-powered forecast for next month</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Report Features -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="icon">✨</span> Report Includes</div>
+            </div>
+            <div class="card-body">
+              <div style="display:flex;flex-direction:column;gap:12px">
+                <div class="activity-item">
+                  <div class="activity-dot mint"></div>
+                  <div class="activity-text"><strong>Executive Summary</strong> — High-level overview of club performance</div>
+                </div>
+                <div class="activity-item">
+                  <div class="activity-dot violet"></div>
+                  <div class="activity-text"><strong>Key Achievements</strong> — What the club accomplished this month</div>
+                </div>
+                <div class="activity-item">
+                  <div class="activity-dot mint"></div>
+                  <div class="activity-text"><strong>Areas for Improvement</strong> — Actionable insights</div>
+                </div>
+                <div class="activity-item">
+                  <div class="activity-dot violet"></div>
+                  <div class="activity-text"><strong>Next Month Goals</strong> — Forward-looking targets</div>
+                </div>
+                <div class="activity-item">
+                  <div class="activity-dot mint"></div>
+                  <div class="activity-text"><strong>Member Spotlight</strong> — Top performer recognition</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tasks Panel -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="icon">📋</span> Active Tasks</div>
+              <button class="btn btn-primary btn-sm" onclick="openTaskModal()">+ Add Task</button>
+            </div>
+            <div class="card-body" style="padding:16px">
+              <div id="tasks-list" style="display:flex;flex-direction:column;gap:8px">
+                <div class="loading"><div class="spinner"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD TASK MODAL -->
+<div class="modal-overlay" id="task-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add New Task</div>
+      <div class="modal-close" onclick="closeTaskModal()">✕</div>
+    </div>
+    <form id="task-form">
+      <div class="form-group">
+        <label class="form-label">Task Title *</label>
+        <input type="text" class="form-input" id="tf-title" required placeholder="e.g. Prepare event flyers"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-textarea" id="tf-desc" placeholder="Task details..." style="min-height:70px"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Priority</label>
+          <select class="form-select" id="tf-priority">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+            <option value="critical">Critical</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select class="form-select" id="tf-category">
+            <option>Administrative</option>
+            <option>Event</option>
+            <option>Social</option>
+            <option>Finance</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Due Date</label>
+        <input type="date" class="form-input" id="tf-due"/>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px">
+        <button type="button" class="btn btn-ghost" onclick="closeTaskModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="notification" class="notification"></div>
+
+<script>
+let reportText = '', allTasks = [];
+
+async function loadPageData() {
+  try {
+    const [statsRes, tasksRes] = await Promise.all([fetch('/api/stats'), fetch('/api/tasks')]);
+    const stats = await statsRes.json();
+    allTasks = await tasksRes.json();
+
+    document.getElementById('rs-members').textContent = stats.totalMembers;
+    document.getElementById('rs-events').textContent  = stats.totalEvents;
+    document.getElementById('rs-tasks').textContent   = `${stats.completedTasks}/${stats.totalTasks}`;
+    document.getElementById('rs-top').textContent     = stats.recentMembers?.[0]?.name || '—';
+
+    renderTasks();
+  } catch(e) {}
+}
+
+function renderTasks() {
+  const el = document.getElementById('tasks-list');
+  if (!allTasks.length) {
+    el.innerHTML = `<div class="empty-state" style="padding:20px"><div class="empty-icon" style="font-size:28px">📋</div><h3 style="font-size:14px">No tasks yet</h3></div>`;
+    return;
+  }
+  const priorityColors = { low:'var(--mint)', medium:'var(--warning)', high:'var(--danger)', critical:'var(--violet-light)' };
+  el.innerHTML = allTasks.slice(0,5).map(t => `
+    <div class="task-card ${t.priority}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:600">${t.title}</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${t.category} · Due: ${t.dueDate?new Date(t.dueDate).toLocaleDateString():'—'}</div>
+        </div>
+        <span class="badge ${t.status==='completed'?'badge-mint':t.status==='in-progress'?'badge-violet':'badge-warning'}" style="font-size:10px;margin-left:8px">${t.status}</span>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:10px">
+        ${t.status !== 'completed' ? `<button class="btn btn-secondary btn-sm" style="font-size:11px;padding:4px 10px" onclick="completeTask('${t._id}')">✓ Done</button>` : ''}
+        <button class="btn btn-danger btn-sm" style="font-size:11px;padding:4px 10px" onclick="deleteTask('${t._id}')">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function generateReport() {
+  document.getElementById('report-empty').style.display = 'none';
+  document.getElementById('report-content').style.display = 'none';
+  document.getElementById('report-loading').style.display = 'flex';
+  document.getElementById('gen-btn').disabled = true;
+  document.getElementById('gen-btn').textContent = '⏳ Generating...';
+
+  const msgs = ['Analyzing club data with AI...','Reviewing member engagement...','Calculating performance metrics...','Crafting your report...'];
+  let mi = 0;
+  const msgInterval = setInterval(() => { document.getElementById('loading-msg').textContent = msgs[mi++ % msgs.length]; }, 2000);
+
+  try {
+    const res = await fetch('/api/ai/generate-report', { method: 'POST' });
+    const data = await res.json();
+    clearInterval(msgInterval);
+
+    if (!res.ok) throw new Error(data.error || 'Generation failed');
+
+    reportText = data.report;
+    document.getElementById('report-text').textContent = data.report;
+    document.getElementById('report-loading').style.display = 'none';
+    document.getElementById('report-content').style.display = 'block';
+    document.getElementById('report-badge').style.display = 'inline-flex';
+    document.getElementById('copy-btn').style.display = 'inline-flex';
+    document.getElementById('export-btn').style.display = 'inline-flex';
+    notify('AI Report generated!', 'success');
+  } catch(err) {
+    clearInterval(msgInterval);
+    document.getElementById('report-loading').style.display = 'none';
+    document.getElementById('report-empty').style.display = 'flex';
+    notify(err.message, 'error');
+  } finally {
+    document.getElementById('gen-btn').disabled = false;
+    document.getElementById('gen-btn').textContent = '🤖 Generate Report';
+  }
+}
+
+async function getPrediction() {
+  document.getElementById('prediction-area').innerHTML = `<div class="loading"><div class="spinner"></div> Predicting...</div>`;
+  try {
+    const res = await fetch('/api/ai/predict', { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    document.getElementById('prediction-area').innerHTML = `
+      <div style="background:linear-gradient(135deg,var(--violet-dim),var(--mint-dim));border:1px solid rgba(124,58,237,0.2);border-radius:var(--radius-sm);padding:16px">
+        <div style="font-size:11px;font-weight:700;color:var(--violet-light);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">🔮 AI Prediction</div>
+        <p style="font-size:13px;line-height:1.8;color:var(--text)">${data.prediction}</p>
+      </div>
+    `;
+  } catch(err) { notify(err.message, 'error'); document.getElementById('prediction-area').innerHTML = `<div class="empty-state" style="padding:20px"><p style="color:var(--danger)">${err.message}</p></div>`; }
+}
+
+async function testApiKey() {
+  document.getElementById('api-status').textContent = '⏳ Testing...';
+  document.getElementById('api-status').className = 'badge badge-warning';
+  try {
+    const res = await fetch('/api/ai/predict', { method: 'POST' });
+    if (res.ok) {
+      document.getElementById('api-status').textContent = '✓ Key Valid';
+      document.getElementById('api-status').className = 'badge badge-mint';
+      notify('OpenAI API key is valid!', 'success');
+    } else {
+      document.getElementById('api-status').textContent = '✗ Invalid Key';
+      document.getElementById('api-status').className = 'badge badge-danger';
+      notify('Invalid API key. Update your .env file.', 'error');
+    }
+  } catch(e) {
+    document.getElementById('api-status').textContent = '✗ Error';
+    document.getElementById('api-status').className = 'badge badge-danger';
+  }
+}
+
+function copyReport() {
+  navigator.clipboard.writeText(reportText);
+  notify('Report copied to clipboard!', 'success');
+}
+
+function exportReport() {
+  const blob = new Blob([reportText], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ClubPulse-Report-${new Date().toISOString().slice(0,10)}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+  notify('Report exported!', 'success');
+}
+
+function openTaskModal()  { document.getElementById('task-modal').classList.add('open'); }
+function closeTaskModal() { document.getElementById('task-modal').classList.remove('open'); }
+
+document.getElementById('task-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = {
+    title: document.getElementById('tf-title').value,
+    description: document.getElementById('tf-desc').value,
+    priority: document.getElementById('tf-priority').value,
+    category: document.getElementById('tf-category').value,
+    dueDate: document.getElementById('tf-due').value || null
+  };
+  try {
+    await fetch('/api/tasks', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    closeTaskModal();
+    document.getElementById('task-form').reset();
+    loadPageData();
+    notify('Task added!', 'success');
+  } catch(e) { notify('Failed to add task', 'error'); }
+});
+
+async function completeTask(id) {
+  await fetch(`/api/tasks/${id}`, { method: 'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ status:'completed' }) });
+  loadPageData();
+  notify('Task marked complete! 🎉', 'success');
+}
+
+async function deleteTask(id) {
+  await fetch(`/api/tasks/${id}`, { method: 'DELETE' });
+  loadPageData();
+  notify('Task deleted.', 'info');
+}
+
+function notify(msg, type='info') {
+  const el = document.getElementById('notification');
+  el.textContent = (type==='success'?'✓ ':type==='error'?'✗ ':'ℹ ') + msg;
+  el.className = `notification ${type} show`;
+  setTimeout(() => el.classList.remove('show'), 4000);
+}
+
+loadPageData();
+
+function toggleSidebar() {
+  const sidebar = document.querySelector('.sidebar');
+  let overlay = document.querySelector('.sidebar-overlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.className = 'sidebar-overlay';
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', () => {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('active');
+    });
+  }
+  sidebar.classList.toggle('open');
+  overlay.classList.toggle('active');
+}
+</script>
+</body>
+</html>

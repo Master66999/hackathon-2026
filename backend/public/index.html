@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Club Dashboard — Overview</title>
+  <meta name="description" content="Smart Club Performance Dashboard — Track member participation, events, tasks, and club analytics in one place."/>
+  <link rel="stylesheet" href="/css/styles.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🏆</div>
+      <h1>ClubPulse</h1>
+      <p>Performance Hub</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="/" class="nav-item active" id="nav-dashboard">
+        <span class="nav-icon">📊</span> Dashboard
+      </a>
+      <a href="/members" class="nav-item" id="nav-members">
+        <span class="nav-icon">👥</span> Members
+      </a>
+      <a href="/events" class="nav-item" id="nav-events">
+        <span class="nav-icon">📅</span> Events
+      </a>
+      <a href="/participants" class="nav-item" id="nav-participants">
+        <span class="nav-icon">🤝</span> Participants
+      </a>
+
+      <div class="nav-section-label" style="margin-top:12px">Insights</div>
+      <a href="/analytics" class="nav-item" id="nav-analytics">
+        <span class="nav-icon">📈</span> Analytics
+      </a>
+      <a href="/reports" class="nav-item" id="nav-reports">
+        <span class="nav-icon">🤖</span> AI Reports
+        <span class="nav-badge">AI</span>
+      </a>
+
+      <div class="nav-section-label" style="margin-top:12px">Management</div>
+      <a href="/scan" class="nav-item" id="nav-scan">
+        <span class="nav-icon">📸</span> Scan Attendance
+      </a>
+      <a href="/problems" class="nav-item" id="nav-problems">
+        <span class="nav-icon">💡</span> Problem Statements
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-status">
+        <div class="status-dot"></div>
+        <div>
+          <div style="font-size:12px;font-weight:600;">Live Connected</div>
+          <div style="font-size:10px;color:var(--text-muted);">MongoDB Active</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <div style="display:flex; align-items:center; gap:12px">
+        <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="topbar-title">
+          <h2>Overview Dashboard</h2>
+          <p id="current-date">Loading date...</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-secondary btn-sm" onclick="refreshStats()">🔄 Refresh</button>
+        <a href="/members" class="btn btn-primary btn-sm">+ Add Member</a>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <!-- KPI STATS -->
+      <div class="stats-grid fade-in">
+        <div class="stat-card mint">
+          <span class="stat-icon">👥</span>
+          <div class="stat-label">Total Members</div>
+          <div class="stat-value mint-text" id="stat-members">—</div>
+          <div class="stat-change up" id="stat-members-sub">Loading...</div>
+        </div>
+        <div class="stat-card violet">
+          <span class="stat-icon">📅</span>
+          <div class="stat-label">Total Events</div>
+          <div class="stat-value violet-text" id="stat-events">—</div>
+          <div class="stat-change up" id="stat-events-sub">Loading...</div>
+        </div>
+        <div class="stat-card warning">
+          <span class="stat-icon">✅</span>
+          <div class="stat-label">Task Completion</div>
+          <div class="stat-value warning-text" id="stat-tasks">—%</div>
+          <div class="stat-change up" id="stat-tasks-sub">Loading...</div>
+        </div>
+        <div class="stat-card danger">
+          <span class="stat-icon">📊</span>
+          <div class="stat-label">Attendance Rate</div>
+          <div class="stat-value danger-text" id="stat-attendance">—%</div>
+          <div class="stat-change up" id="stat-attendance-sub">Loading...</div>
+        </div>
+      </div>
+
+      <!-- CHARTS ROW -->
+      <div class="grid-60-40 fade-in fade-in-1" style="margin-bottom:20px">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">📈</span> Monthly Event Attendance</div>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap-lg">
+              <canvas id="attendanceChart"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">🎯</span> Club Performance</div>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap-lg">
+              <canvas id="performanceChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LEADERBOARD + UPCOMING EVENTS -->
+      <div class="grid-40-60 fade-in fade-in-2" style="margin-bottom:20px">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">🏅</span> Leaderboard</div>
+            <a href="/members" class="btn btn-ghost btn-sm">View All</a>
+          </div>
+          <div class="card-body">
+            <div class="leader-list" id="leaderboard">
+              <div class="loading"><div class="spinner"></div> Loading...</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">📅</span> Upcoming Events</div>
+            <a href="/events" class="btn btn-ghost btn-sm">View All</a>
+          </div>
+          <div class="card-body">
+            <div id="upcoming-events">
+              <div class="loading"><div class="spinner"></div> Loading...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RECENT ACTIVITY -->
+      <div class="card fade-in fade-in-3">
+        <div class="card-header">
+          <div class="card-title"><span class="icon">⚡</span> Recent Activity</div>
+          <span class="badge badge-mint">Live</span>
+        </div>
+        <div class="card-body">
+          <div class="activity-list" id="activity-list">
+            <div class="loading"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="notification" class="notification"></div>
+
+<script>
+const API = '';
+
+// Set date
+document.getElementById('current-date').textContent = new Date().toLocaleDateString('en-US', {
+  weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+});
+
+let attendanceChart, performanceChart;
+
+async function refreshStats() {
+  try {
+    const res = await fetch(`${API}/api/stats`);
+    const data = await res.json();
+
+    document.getElementById('stat-members').textContent = data.totalMembers;
+    document.getElementById('stat-members-sub').textContent = `✦ ${data.activeMembers} active`;
+    document.getElementById('stat-events').textContent = data.totalEvents;
+    document.getElementById('stat-events-sub').textContent = `✦ ${data.upcomingEvents?.length || 0} upcoming`;
+    document.getElementById('stat-tasks').textContent = `${data.taskCompletionRate}%`;
+    document.getElementById('stat-tasks-sub').textContent = `✦ ${data.completedTasks}/${data.totalTasks} done`;
+    document.getElementById('stat-attendance').textContent = `${data.attendanceRate}%`;
+    document.getElementById('stat-attendance-sub').textContent = `✦ Active members`;
+
+    // Upcoming events
+    const upcomingEl = document.getElementById('upcoming-events');
+    if (data.upcomingEvents?.length) {
+      upcomingEl.innerHTML = data.upcomingEvents.map(ev => {
+        const d = new Date(ev.date);
+        return `<div class="event-item">
+          <div class="event-date-box">
+            <div class="day">${d.getDate()}</div>
+            <div class="mon">${d.toLocaleString('default',{month:'short'})}</div>
+          </div>
+          <div>
+            <div class="event-title">${ev.title}</div>
+            <div class="event-meta">📍 ${ev.location || 'TBD'} · ${ev.type}</div>
+          </div>
+          <span class="badge badge-mint" style="margin-left:auto">${ev.status}</span>
+        </div>`;
+      }).join('');
+    } else {
+      upcomingEl.innerHTML = `<div class="empty-state"><div class="empty-icon">📅</div><h3>No upcoming events</h3><p><a href="/events" style="color:var(--mint)">Create one →</a></p></div>`;
+    }
+
+    // Activity feed from recent members
+    const actEl = document.getElementById('activity-list');
+    if (data.recentMembers?.length) {
+      actEl.innerHTML = data.recentMembers.map((m,i) => `
+        <div class="activity-item">
+          <div class="activity-dot ${i%2===0?'mint':'violet'}"></div>
+          <div>
+            <div class="activity-text"><strong>${m.name}</strong> joined as ${m.role}</div>
+            <div class="activity-time">${new Date(m.createdAt).toLocaleDateString()}</div>
+          </div>
+          <span class="badge ${i%2===0?'badge-mint':'badge-violet'}">${m.role}</span>
+        </div>
+      `).join('');
+    } else {
+      actEl.innerHTML = `<div class="empty-state"><div class="empty-icon">⚡</div><h3>No activity yet</h3><p>Add members to see activity</p></div>`;
+    }
+
+    notify('Dashboard refreshed!', 'success');
+  } catch (e) {
+    notify('Could not load data. Is server running?', 'error');
+  }
+}
+
+async function loadLeaderboard() {
+  try {
+    const res = await fetch(`${API}/api/members/stats/leaderboard`);
+    const leaders = await res.json();
+    const el = document.getElementById('leaderboard');
+    if (!leaders.length) {
+      el.innerHTML = `<div class="empty-state"><div class="empty-icon">🏅</div><h3>No members yet</h3></div>`;
+      return;
+    }
+    const colors = ['#00D4AA','#7C3AED','#F59E0B','#EF4444','#60A5FA'];
+    el.innerHTML = leaders.map((l,i) => `
+      <div class="leader-item">
+        <div class="leader-rank ${i<3?'rank-'+(i+1):'rank-n'}">${i+1}</div>
+        <div class="leader-avatar" style="background:${colors[i%colors.length]}22;color:${colors[i%colors.length]};border:1px solid ${colors[i%colors.length]}44">
+          ${l.name.charAt(0).toUpperCase()}
+        </div>
+        <div class="leader-info">
+          <div class="leader-name">${l.name}</div>
+          <div class="leader-role">${l.role} · ${l.completedTasks} tasks</div>
+        </div>
+        <div class="leader-score">${l.engagementScore}</div>
+      </div>
+    `).join('');
+  } catch(e) {}
+}
+
+async function loadMonthlyChart() {
+  try {
+    const res = await fetch(`${API}/api/events/stats/monthly`);
+    const data = await res.json();
+    const labels = data.map(d => d.month) || ['Jan','Feb','Mar','Apr','May','Jun'];
+    const counts = data.map(d => d.attendees) || [0,0,0,0,0,0];
+
+    const ctx = document.getElementById('attendanceChart').getContext('2d');
+    if (attendanceChart) attendanceChart.destroy();
+    attendanceChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels.length ? labels : ['Jan','Feb','Mar','Apr','May','Jun'],
+        datasets: [{
+          label: 'Attendance',
+          data: counts.length ? counts : [12,19,8,25,32,18],
+          borderColor: '#00D4AA',
+          backgroundColor: 'rgba(0,212,170,0.08)',
+          borderWidth: 2.5,
+          pointBackgroundColor: '#00D4AA',
+          pointRadius: 5,
+          tension: 0.4,
+          fill: true
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#8888AA' } },
+          y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#8888AA' }, beginAtZero: true }
+        }
+      }
+    });
+  } catch(e) {}
+}
+
+function loadPerformanceChart() {
+  const ctx = document.getElementById('performanceChart').getContext('2d');
+  if (performanceChart) performanceChart.destroy();
+  performanceChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Tasks Done','Events','Active Members','Pending'],
+      datasets: [{
+        data: [40, 25, 20, 15],
+        backgroundColor: ['#00D4AA','#7C3AED','#00B4D8','rgba(255,255,255,0.1)'],
+        borderWidth: 0,
+        hoverOffset: 8
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '72%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { color: '#8888AA', font: { size: 11 }, padding: 12 }
+        }
+      }
+    }
+  });
+}
+
+function notify(msg, type='info') {
+  const el = document.getElementById('notification');
+  el.textContent = (type==='success'?'✓ ':type==='error'?'✗ ':'ℹ ') + msg;
+  el.className = `notification ${type} show`;
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// Init
+refreshStats();
+loadLeaderboard();
+loadMonthlyChart();
+loadPerformanceChart();
+
+// Auto-refresh every 30s
+setInterval(() => { refreshStats(); loadLeaderboard(); }, 30000);
+
+function toggleSidebar() {
+  const sidebar = document.querySelector('.sidebar');
+  let overlay = document.querySelector('.sidebar-overlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.className = 'sidebar-overlay';
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', () => {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('active');
+    });
+  }
+  sidebar.classList.toggle('open');
+  overlay.classList.toggle('active');
+}
+</script>
+</body>
+</html>

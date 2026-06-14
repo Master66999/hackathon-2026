@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pass Verification — ClubPulse</title>
+  <link rel="stylesheet" href="/css/styles.css"/>
+  <style>
+    body {
+      background: radial-gradient(circle at top, rgba(124, 58, 237, 0.05), transparent 50%), #080818;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    .attend-container {
+      width: 100%;
+      max-width: 500px;
+    }
+
+    .status-card {
+      background: rgba(15, 15, 40, 0.6);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 40px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .badge-icon {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 24px;
+      font-size: 36px;
+      transition: var(--transition);
+    }
+
+    /* Loading state */
+    .status-card.loading .badge-icon {
+      border: 3px solid rgba(255, 255, 255, 0.05);
+      border-top-color: var(--mint);
+      animation: spin 1s infinite linear;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Success state */
+    .status-card.success {
+      border-color: rgba(0, 212, 170, 0.3);
+      box-shadow: 0 0 30px rgba(0, 212, 170, 0.1);
+    }
+    .status-card.success .badge-icon {
+      background: var(--mint-dim);
+      color: var(--mint);
+      border: 2px solid rgba(0, 212, 170, 0.3);
+      box-shadow: 0 0 20px rgba(0, 212, 170, 0.15);
+    }
+
+    /* Warning state (Already checked in) */
+    .status-card.warning {
+      border-color: rgba(245, 158, 11, 0.3);
+      box-shadow: 0 0 30px rgba(245, 158, 11, 0.1);
+    }
+    .status-card.warning .badge-icon {
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--warning);
+      border: 2px solid rgba(245, 158, 11, 0.3);
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.15);
+    }
+
+    /* Error state */
+    .status-card.error {
+      border-color: rgba(239, 68, 68, 0.3);
+      box-shadow: 0 0 30px rgba(239, 68, 68, 0.1);
+    }
+    .status-card.error .badge-icon {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--danger);
+      border: 2px solid rgba(239, 68, 68, 0.3);
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.15);
+    }
+
+    .status-card h1 {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .status-card p.msg {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 25px;
+    }
+
+    .detail-grid {
+      background: rgba(255, 255, 255, 0.01);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: left;
+      margin-bottom: 25px;
+    }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+      font-size: 13px;
+    }
+
+    .detail-row:last-child {
+      border-bottom: none;
+    }
+
+    .detail-label {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .detail-value {
+      color: var(--text);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+<div class="attend-container">
+  <div class="status-card loading" id="status-card">
+    <div class="badge-icon" id="status-icon"></div>
+    <h1 id="status-title">Verifying Pass</h1>
+    <p class="msg" id="status-desc">Reading details and checking in participant...</p>
+    
+    <!-- Detail grid, initially hidden -->
+    <div class="detail-grid" id="detail-grid" style="display: none;">
+      <div class="detail-row">
+        <span class="detail-label">Participant</span>
+        <span class="detail-value" id="det-name">—</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Team ID</span>
+        <span class="detail-value" id="det-team-id" style="font-family: monospace;">—</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Team Name</span>
+        <span class="detail-value" id="det-team-name">—</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Event</span>
+        <span class="detail-value" id="det-event">—</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Check-In Time</span>
+        <span class="detail-value" id="det-time">—</span>
+      </div>
+    </div>
+    
+    <div id="action-area" style="display: none;">
+      <a href="/participants" class="btn btn-ghost" style="width: 100%; justify-content: center;">Go to Participants Hub</a>
+    </div>
+  </div>
+</div>
+
+<script>
+async function verifyAttendance() {
+  const card = document.getElementById('status-card');
+  const icon = document.getElementById('status-icon');
+  const title = document.getElementById('status-title');
+  const desc = document.getElementById('status-desc');
+  const detailGrid = document.getElementById('detail-grid');
+  const actionArea = document.getElementById('action-area');
+  
+  // Extract parameters from URL
+  const urlParams = new URLSearchParams(window.location.search);
+  const teamId = urlParams.get('teamId');
+  const email = urlParams.get('email');
+  const eventId = urlParams.get('eventId');
+  
+  if (!teamId || !email || !eventId) {
+    card.className = 'status-card error';
+    icon.innerHTML = '✕';
+    title.textContent = 'Invalid Ticket Format';
+    desc.textContent = 'Missing one or more required check-in parameters. Please scan a valid QR pass.';
+    actionArea.style.display = 'block';
+    return;
+  }
+  
+  try {
+    const response = await fetch(`/api/teams/attend?teamId=${teamId}&email=${encodeURIComponent(email)}&eventId=${eventId}`);
+    const data = await response.json();
+    
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || 'Check-in failed');
+    }
+    
+    // Populate details
+    document.getElementById('det-name').textContent = data.details.memberName;
+    document.getElementById('det-team-id').textContent = data.details.teamId;
+    document.getElementById('det-team-name').textContent = data.details.teamName;
+    document.getElementById('det-event').textContent = data.details.eventTitle;
+    document.getElementById('det-time').textContent = new Date(data.details.attendedAt || new Date()).toLocaleString();
+    
+    detailGrid.style.display = 'block';
+    actionArea.style.display = 'block';
+    
+    if (data.alreadyCheckedIn) {
+      card.className = 'status-card warning';
+      icon.innerHTML = 'ℹ️';
+      title.textContent = 'Pass Checked In Already';
+      desc.textContent = 'This entry pass is valid, but attendance has already been recorded.';
+    } else {
+      card.className = 'status-card success';
+      icon.innerHTML = '✓';
+      title.textContent = 'Check-In Successful';
+      desc.textContent = 'Welcome! Your attendance has been successfully marked.';
+    }
+    
+  } catch (err) {
+    card.className = 'status-card error';
+    icon.innerHTML = '✕';
+    title.textContent = 'Verification Failed';
+    desc.textContent = err.message || 'We could not verify this entry pass.';
+    actionArea.style.display = 'block';
+  }
+}
+
+// Start verification on page load
+verifyAttendance();
+</script>
+</body>
+</html>

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Analytics — ClubPulse Dashboard</title>
+  <meta name="description" content="Visualize club performance, attendance trends, member growth, and task completion analytics."/>
+  <link rel="stylesheet" href="/css/styles.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🏆</div>
+      <h1>ClubPulse</h1>
+      <p>Performance Hub</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="/" class="nav-item">                <span class="nav-icon">📊</span> Dashboard</a>
+      <a href="/members" class="nav-item">         <span class="nav-icon">👥</span> Members</a>
+      <a href="/events" class="nav-item">          <span class="nav-icon">📅</span> Events</a>
+      <a href="/participants" class="nav-item">    <span class="nav-icon">🤝</span> Participants</a>
+      <div class="nav-section-label" style="margin-top:12px">Insights</div>
+      <a href="/analytics" class="nav-item active"><span class="nav-icon">📈</span> Analytics</a>
+      <a href="/reports" class="nav-item">         <span class="nav-icon">🤖</span> AI Reports<span class="nav-badge">AI</span></a>
+
+      <div class="nav-section-label" style="margin-top:12px">Management</div>
+      <a href="/scan" class="nav-item">         <span class="nav-icon">📸</span> Scan Attendance</a>
+      <a href="/problems" class="nav-item">         <span class="nav-icon">💡</span> Problem Statements</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-status"><div class="status-dot"></div><div><div style="font-size:12px;font-weight:600">Live Connected</div><div style="font-size:10px;color:var(--text-muted)">MongoDB Active</div></div></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div style="display:flex; align-items:center; gap:12px">
+        <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="topbar-title">
+          <h2>Analytics & Insights</h2>
+          <p>Visual performance metrics and club growth data</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-secondary btn-sm" onclick="loadAll()">🔄 Refresh Data</button>
+        <a href="/reports" class="btn btn-primary btn-sm">🤖 Generate AI Report</a>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <!-- KPI Row -->
+      <div class="stats-grid fade-in" style="margin-bottom:24px">
+        <div class="stat-card mint">
+          <span class="stat-icon">👥</span>
+          <div class="stat-label">Total Members</div>
+          <div class="stat-value mint-text" id="a-members">—</div>
+          <div class="stat-change up" id="a-members-sub">Loading...</div>
+        </div>
+        <div class="stat-card violet">
+          <span class="stat-icon">📅</span>
+          <div class="stat-label">Events Held</div>
+          <div class="stat-value violet-text" id="a-events">—</div>
+          <div class="stat-change up" id="a-events-sub">Loading...</div>
+        </div>
+        <div class="stat-card warning">
+          <span class="stat-icon">✅</span>
+          <div class="stat-label">Tasks Complete</div>
+          <div class="stat-value warning-text" id="a-tasks">—%</div>
+          <div class="stat-change up" id="a-tasks-sub">Loading...</div>
+        </div>
+        <div class="stat-card danger">
+          <span class="stat-icon">🔥</span>
+          <div class="stat-label">Engagement Rate</div>
+          <div class="stat-value danger-text" id="a-engage">—%</div>
+          <div class="stat-change up" id="a-engage-sub">Loading...</div>
+        </div>
+      </div>
+
+      <!-- Charts Row 1 -->
+      <div class="grid-2 fade-in fade-in-1" style="margin-bottom:20px">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">📈</span> Monthly Attendance Trend</div>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap-lg"><canvas id="trendChart"></canvas></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">📊</span> Task Distribution</div>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap-lg"><canvas id="taskChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row 2 -->
+      <div class="grid-2 fade-in fade-in-2" style="margin-bottom:20px">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">👥</span> Member Roles Breakdown</div>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap-lg"><canvas id="rolesChart"></canvas></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">🎯</span> Event Types</div>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap-lg"><canvas id="eventTypeChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Performers + Task Priority -->
+      <div class="grid-60-40 fade-in fade-in-3">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">🏅</span> Top Performer Engagement Scores</div>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap-lg"><canvas id="engageBarChart"></canvas></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">⚡</span> Quick Stats</div>
+          </div>
+          <div class="card-body">
+            <div id="quick-stats" style="display:flex;flex-direction:column;gap:16px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="notification" class="notification"></div>
+
+<script>
+const charts = {};
+
+async function loadAll() {
+  try {
+    const [statsRes, membersRes, eventsRes, tasksRes] = await Promise.all([
+      fetch('/api/stats'),
+      fetch('/api/members'),
+      fetch('/api/events'),
+      fetch('/api/tasks')
+    ]);
+    const stats   = await statsRes.json();
+    const members = await membersRes.json();
+    const events  = await eventsRes.json();
+    const tasks   = await tasksRes.json();
+
+    // KPIs
+    document.getElementById('a-members').textContent    = stats.totalMembers;
+    document.getElementById('a-members-sub').textContent = `✦ ${stats.activeMembers} active`;
+    document.getElementById('a-events').textContent     = events.filter(e=>e.status==='completed').length;
+    document.getElementById('a-events-sub').textContent = `✦ of ${stats.totalEvents} total`;
+    document.getElementById('a-tasks').textContent      = `${stats.taskCompletionRate}%`;
+    document.getElementById('a-tasks-sub').textContent  = `✦ ${stats.completedTasks}/${stats.totalTasks}`;
+    const avgEngage = members.length
+      ? Math.round(members.reduce((s,m)=>s+m.engagementScore,0)/members.length)
+      : 0;
+    document.getElementById('a-engage').textContent     = `${avgEngage}%`;
+    document.getElementById('a-engage-sub').textContent = `✦ avg across all members`;
+
+    buildTrendChart(events);
+    buildTaskChart(tasks);
+    buildRolesChart(members);
+    buildEventTypeChart(events);
+    buildEngageBar(members);
+    buildQuickStats(stats, members, events, tasks);
+
+    notify('Analytics refreshed!', 'success');
+  } catch(e) { notify('Failed to load analytics data', 'error'); }
+}
+
+function buildTrendChart(events) {
+  const monthly = {};
+  events.filter(e=>e.status==='completed').forEach(e => {
+    const k = new Date(e.date).toLocaleString('default',{month:'short',year:'2-digit'});
+    if (!monthly[k]) monthly[k] = 0;
+    monthly[k] += e.attendees?.length || 0;
+  });
+  const labels = Object.keys(monthly).length ? Object.keys(monthly) : ['Jan','Feb','Mar','Apr','May','Jun'];
+  const data   = Object.keys(monthly).length ? Object.values(monthly) : [8,14,10,22,18,30];
+  const ctx = document.getElementById('trendChart').getContext('2d');
+  if (charts.trend) charts.trend.destroy();
+  charts.trend = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Total Attendance',
+        data,
+        borderColor: '#00D4AA',
+        backgroundColor: 'rgba(0,212,170,0.1)',
+        borderWidth: 2.5,
+        pointBackgroundColor: '#00D4AA',
+        pointRadius: 5, tension: 0.4, fill: true
+      },{
+        label: 'Events Count',
+        data: labels.map(l => {
+          const c = events.filter(e=>new Date(e.date).toLocaleString('default',{month:'short',year:'2-digit'})===l).length;
+          return c * 3;
+        }),
+        borderColor: '#7C3AED',
+        backgroundColor: 'rgba(124,58,237,0.08)',
+        borderWidth: 2, borderDash: [5,5],
+        pointBackgroundColor: '#7C3AED',
+        pointRadius: 4, tension: 0.4, fill: false
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#8888AA', font:{size:11} } } },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#8888AA' } },
+        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#8888AA' }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+function buildTaskChart(tasks) {
+  const counts = {
+    'Completed': tasks.filter(t=>t.status==='completed').length,
+    'In Progress': tasks.filter(t=>t.status==='in-progress').length,
+    'Pending': tasks.filter(t=>t.status==='pending').length,
+    'Overdue': tasks.filter(t=>t.status==='overdue').length
+  };
+  const ctx = document.getElementById('taskChart').getContext('2d');
+  if (charts.task) charts.task.destroy();
+  charts.task = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(counts),
+      datasets: [{ data: Object.values(counts), backgroundColor: ['#00D4AA','#7C3AED','#F59E0B','#EF4444'], borderWidth: 0, hoverOffset: 8 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '65%',
+      plugins: { legend: { position: 'bottom', labels: { color: '#8888AA', font:{size:11}, padding:12 } } }
+    }
+  });
+}
+
+function buildRolesChart(members) {
+  const roles = {};
+  members.forEach(m => { roles[m.role] = (roles[m.role]||0) + 1; });
+  const ctx = document.getElementById('rolesChart').getContext('2d');
+  if (charts.roles) charts.roles.destroy();
+  charts.roles = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: Object.keys(roles).length ? Object.keys(roles) : ['Member','President','Secretary'],
+      datasets: [{
+        label: 'Members',
+        data: Object.values(roles).length ? Object.values(roles) : [20,1,2],
+        backgroundColor: ['rgba(0,212,170,0.7)','rgba(124,58,237,0.7)','rgba(245,158,11,0.7)','rgba(239,68,68,0.7)','rgba(96,165,250,0.7)'],
+        borderRadius: 6, borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#8888AA' } },
+        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#8888AA' }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+function buildEventTypeChart(events) {
+  const types = {};
+  events.forEach(e => { types[e.type] = (types[e.type]||0) + 1; });
+  const ctx = document.getElementById('eventTypeChart').getContext('2d');
+  if (charts.eventType) charts.eventType.destroy();
+  charts.eventType = new Chart(ctx, {
+    type: 'polarArea',
+    data: {
+      labels: Object.keys(types).length ? Object.keys(types) : ['Meeting','Workshop','Social'],
+      datasets: [{
+        data: Object.values(types).length ? Object.values(types) : [5,3,2],
+        backgroundColor: ['rgba(0,212,170,0.6)','rgba(124,58,237,0.6)','rgba(245,158,11,0.6)','rgba(239,68,68,0.6)','rgba(96,165,250,0.6)'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { color: '#8888AA', font:{size:11}, padding:10 } } },
+      scales: { r: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { display: false } } }
+    }
+  });
+}
+
+function buildEngageBar(members) {
+  const top = [...members].sort((a,b)=>b.engagementScore-a.engagementScore).slice(0,8);
+  const ctx = document.getElementById('engageBarChart').getContext('2d');
+  if (charts.engage) charts.engage.destroy();
+  charts.engage = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: top.map(m => m.name.split(' ')[0]),
+      datasets: [{
+        label: 'Engagement Score',
+        data: top.map(m => m.engagementScore),
+        backgroundColor: top.map((_,i) => i%2===0 ? 'rgba(0,212,170,0.7)' : 'rgba(124,58,237,0.7)'),
+        borderRadius: 8, borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#8888AA' }, max: 100 },
+        y: { grid: { display: false }, ticks: { color: '#8888AA' } }
+      }
+    }
+  });
+}
+
+function buildQuickStats(stats, members, events, tasks) {
+  const highTasks = tasks.filter(t=>t.priority==='high'||t.priority==='critical').length;
+  const overdue   = tasks.filter(t=>t.status==='overdue').length;
+  const cancelled = events.filter(e=>e.status==='cancelled').length;
+  const items = [
+    { label: 'Active Member Rate', value: stats.totalMembers ? Math.round((stats.activeMembers/stats.totalMembers)*100) : 0, suffix:'%', color:'var(--mint)' },
+    { label: 'Task Completion Rate', value: stats.taskCompletionRate, suffix:'%', color:'var(--violet-light)' },
+    { label: 'High Priority Tasks', value: highTasks, suffix:'', color:'var(--warning)' },
+    { label: 'Overdue Tasks', value: overdue, suffix:'', color:'var(--danger)' },
+    { label: 'Cancelled Events', value: cancelled, suffix:'', color:'#EF4444' },
+    { label: 'Avg Engagement Score', value: members.length ? Math.round(members.reduce((s,m)=>s+m.engagementScore,0)/members.length) : 0, suffix:'%', color:'var(--mint)' }
+  ];
+  document.getElementById('quick-stats').innerHTML = items.map(item => `
+    <div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span style="font-size:13px;color:var(--text-muted)">${item.label}</span>
+        <span style="font-weight:700;color:${item.color}">${item.value}${item.suffix}</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:${Math.min(item.value,100)}%;background:${item.color}"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function notify(msg, type='info') {
+  const el = document.getElementById('notification');
+  el.textContent = (type==='success'?'✓ ':type==='error'?'✗ ':'ℹ ') + msg;
+  el.className = `notification ${type} show`;
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+loadAll();
+
+function toggleSidebar() {
+  const sidebar = document.querySelector('.sidebar');
+  let overlay = document.querySelector('.sidebar-overlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.className = 'sidebar-overlay';
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', () => {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('active');
+    });
+  }
+  sidebar.classList.toggle('open');
+  overlay.classList.toggle('active');
+}
+</script>
+</body>
+</html>

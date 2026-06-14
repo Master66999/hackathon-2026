@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Problem Statements — ClubPulse Dashboard</title>
+  <meta name="description" content="Add hackathon problem statements and run the AI allocation engine to assign them to teams."/>
+  <link rel="stylesheet" href="/css/styles.css"/>
+</head>
+<body>
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🏆</div>
+      <h1>ClubPulse</h1>
+      <p>Performance Hub</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="/" class="nav-item">               <span class="nav-icon">📊</span> Dashboard</a>
+      <a href="/members" class="nav-item">        <span class="nav-icon">👥</span> Members</a>
+      <a href="/events" class="nav-item">         <span class="nav-icon">📅</span> Events</a>
+      <a href="/participants" class="nav-item">   <span class="nav-icon">🤝</span> Participants</a>
+      <div class="nav-section-label" style="margin-top:12px">Insights</div>
+      <a href="/analytics" class="nav-item">      <span class="nav-icon">📈</span> Analytics</a>
+      <a href="/reports" class="nav-item">        <span class="nav-icon">🤖</span> AI Reports<span class="nav-badge">AI</span></a>
+
+      <div class="nav-section-label" style="margin-top:12px">Management</div>
+      <a href="/scan" class="nav-item">          <span class="nav-icon">📸</span> Scan Attendance</a>
+      <a href="/problems" class="nav-item active"> <span class="nav-icon">💡</span> Problem Statements</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-status">
+        <div class="status-dot"></div>
+        <div>
+          <div style="font-size:12px;font-weight:600">Live Connected</div>
+          <div style="font-size:10px;color:var(--text-muted)">MongoDB Active</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main">
+    <header class="topbar">
+      <div style="display:flex; align-items:center; gap:12px">
+        <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="topbar-title">
+          <h2>Problem Statements Allocation</h2>
+          <p>Add hackathon problems and allocate them to teams using OpenAI GPT</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <select id="event-select" class="form-select" style="width: 260px;" onchange="onEventChange()">
+          <option value="">Loading Events...</option>
+        </select>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <!-- Status Banner -->
+      <div class="card fade-in" style="margin-bottom:20px; border-color:rgba(0, 212, 170, 0.2); background:linear-gradient(135deg, var(--card), rgba(0, 212, 170, 0.03))">
+        <div class="card-body" style="padding: 16px 20px;">
+          <div class="api-setup-flex" style="display:flex; align-items:center; justify-content:space-between; gap:16px;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <span style="font-size:24px;">🤖</span>
+              <div>
+                <div style="font-size:14px; font-weight:700;">AI Allocation Status</div>
+                <div style="font-size:12px; color:var(--text-muted)">Using GPT-4o-mini to scan team names and descriptions to find optimal problems.</div>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span id="ai-status" class="badge badge-warning">⏳ Testing...</span>
+              <button class="btn btn-primary btn-sm" id="allocate-btn" onclick="allocateProblems()">💡 AI Allocate Statements</button>
+              <button class="btn btn-danger btn-sm" id="reset-btn" onclick="resetAllocations()">Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-60-40 fade-in fade-in-1">
+        <!-- Left Column: Add / List Statements -->
+        <div style="display:flex; flex-direction:column; gap:20px;">
+          <!-- Add Statement Form -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="icon">➕</span> Add Problem Statement</div>
+            </div>
+            <div class="card-body">
+              <form id="prob-form" onsubmit="addProblem(event)">
+                <div class="form-group">
+                  <label class="form-label">Statement Title *</label>
+                  <input type="text" class="form-input" id="prob-title" required placeholder="e.g. Smart Traffic Lights System"/>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Detailed Description *</label>
+                  <textarea class="form-textarea" id="prob-desc" required placeholder="Write a detailed prompt describing requirements and constraints..." style="min-height: 80px;"></textarea>
+                </div>
+                <div style="display:flex; justify-content:flex-end; margin-top:10px;">
+                  <button type="submit" class="btn btn-secondary btn-sm">+ Add to List</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Problem List -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="icon">💡</span> Problem Repository</div>
+            </div>
+            <div class="card-body" id="problems-list">
+              <div style="color:var(--text-muted); text-align:center; padding: 20px;">Please select an event.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Allocated Teams -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">🤝</span> Team Allocations</div>
+          </div>
+          <div class="card-body" id="teams-list" style="max-height: 700px; overflow-y: auto;">
+            <div style="color:var(--text-muted); text-align:center; padding: 20px;">Please select an event.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="notification" class="notification"></div>
+
+<script>
+let events = [];
+let problems = [];
+let teams = [];
+
+// Toggle Sidebar for Mobile
+function toggleSidebar() {
+  const sidebar = document.querySelector('.sidebar');
+  const overlay = document.querySelector('.sidebar-overlay');
+  sidebar.classList.toggle('open');
+  overlay.classList.toggle('active');
+}
+
+// Show/hide notification
+function showNotification(text, type = 'success') {
+  const notif = document.getElementById('notification');
+  notif.textContent = text;
+  notif.className = `notification show ${type}`;
+  setTimeout(() => notif.classList.remove('show'), 3000);
+}
+
+// Load Events
+async function loadEvents() {
+  try {
+    const res = await fetch('/api/events');
+    events = await res.json();
+    const select = document.getElementById('event-select');
+    select.innerHTML = '<option value="">-- Select Event --</option>';
+    events.forEach(evt => {
+      const opt = document.createElement('option');
+      opt.value = evt._id;
+      opt.textContent = evt.title;
+      select.appendChild(opt);
+    });
+
+    // Default to the first event or BeaconBuild if present
+    const beacon = events.find(e => e.title.includes('BeaconBuild'));
+    if (beacon) {
+      select.value = beacon._id;
+      onEventChange();
+    }
+  } catch (err) {
+    showNotification('Failed to load events: ' + err.message, 'error');
+  }
+}
+
+// On Event Change
+async function onEventChange() {
+  const eventId = document.getElementById('event-select').value;
+  if (!eventId) {
+    document.getElementById('problems-list').innerHTML = '<div style="color:var(--text-muted); text-align:center; padding: 20px;">Please select an event.</div>';
+    document.getElementById('teams-list').innerHTML = '<div style="color:var(--text-muted); text-align:center; padding: 20px;">Please select an event.</div>';
+    return;
+  }
+  await Promise.all([loadProblems(eventId), loadTeams(eventId)]);
+}
+
+// Load Problems
+async function loadProblems(eventId) {
+  try {
+    const res = await fetch(`/api/problems?eventId=${eventId}`);
+    problems = await res.json();
+    renderProblems();
+  } catch (err) {
+    showNotification('Failed to load problems: ' + err.message, 'error');
+  }
+}
+
+// Render Problems
+function renderProblems() {
+  const container = document.getElementById('problems-list');
+  if (problems.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">💡</div>
+        <h3>No Problem Statements</h3>
+        <p>Add the hackathon problem statements on the form above.</p>
+      </div>
+    `;
+    return;
+  }
+  container.innerHTML = problems.map(prob => `
+    <div class="activity-item" style="padding: 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: flex-start; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);">
+      <div style="flex:1; margin-right: 12px;">
+        <div style="font-weight: 700; font-size: 14px; color: var(--text); margin-bottom: 4px;">${prob.title}</div>
+        <div style="font-size: 12px; color: var(--text-muted); line-height: 1.5;">${prob.description}</div>
+      </div>
+      <button class="btn btn-danger btn-sm btn-icon" onclick="deleteProblem('${prob._id}')" style="padding: 6px 10px;">✕</button>
+    </div>
+  `).join('');
+}
+
+// Load Teams
+async function loadTeams(eventId) {
+  try {
+    const res = await fetch(`/api/events/${eventId}`);
+    const eventData = await res.json();
+    teams = eventData.teams || [];
+    renderTeams();
+  } catch (err) {
+    showNotification('Failed to load teams: ' + err.message, 'error');
+  }
+}
+
+// Render Teams
+function renderTeams() {
+  const container = document.getElementById('teams-list');
+  if (teams.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">👥</div>
+        <h3>No Registered Teams</h3>
+        <p>Teams registered for this event will appear here.</p>
+      </div>
+    `;
+    return;
+  }
+  container.innerHTML = teams.map(team => {
+    const isAllocated = !!team.allocatedProblem;
+    const probTitle = isAllocated ? (typeof team.allocatedProblem === 'object' ? team.allocatedProblem.title : 'Allocated') : '';
+    const probDesc = isAllocated ? (typeof team.allocatedProblem === 'object' ? team.allocatedProblem.description : '') : '';
+    return `
+      <div class="card" style="margin-bottom: 12px; border-color: ${isAllocated ? 'rgba(0, 212, 170, 0.3)' : 'var(--border)'}">
+        <div class="card-body" style="padding: 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+            <h4 style="font-size:15px; font-weight:700; color: ${isAllocated ? 'var(--mint)' : 'var(--text)'}">${team.teamName}</h4>
+            <span class="badge ${isAllocated ? 'badge-mint' : 'badge-warning'}">${isAllocated ? '✓ Allocated' : '⏳ Pending'}</span>
+          </div>
+          <div style="font-size:12px; color:var(--text-muted); margin-bottom: 10px;">
+            <strong>Leader:</strong> ${team.leader.name} | <strong>Members:</strong> ${team.members.length + 1}
+          </div>
+          ${isAllocated ? `
+            <div style="background: rgba(124, 58, 237, 0.08); border: 1px solid rgba(124, 58, 237, 0.2); border-radius: var(--radius-sm); padding: 12px; margin-top: 10px;">
+              <div style="font-size:13px; font-weight:700; color: var(--violet-light); margin-bottom: 4px;">💡 ${probTitle}</div>
+              <div style="font-size:12px; color: var(--text-muted); line-height: 1.5; margin-bottom: 8px;">${probDesc}</div>
+              <div style="font-size:11px; font-style: italic; color: var(--mint); background: rgba(0, 212, 170, 0.05); padding: 6px 8px; border-radius: 4px; border-left: 2px solid var(--mint);">
+                🧠 <strong>AI Reasoning:</strong> ${team.allocationReasoning}
+              </div>
+            </div>
+          ` : `
+            <div style="font-size:12px; color: var(--text-dim); font-style: italic;">No problem statement assigned yet.</div>
+          `}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// Add Problem Statement
+async function addProblem(e) {
+  e.preventDefault();
+  const eventId = document.getElementById('event-select').value;
+  if (!eventId) {
+    showNotification('Please select an event first!', 'error');
+    return;
+  }
+  const title = document.getElementById('prob-title').value.trim();
+  const description = document.getElementById('prob-desc').value.trim();
+
+  try {
+    const res = await fetch('/api/problems', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, description, eventId })
+    });
+    if (!res.ok) throw new Error(await res.text());
+    
+    showNotification('Problem statement added successfully!');
+    document.getElementById('prob-form').reset();
+    await loadProblems(eventId);
+  } catch (err) {
+    showNotification('Error adding problem: ' + err.message, 'error');
+  }
+}
+
+// Delete Problem Statement
+async function deleteProblem(id) {
+  if (!confirm('Are you sure you want to delete this problem statement? This will clear its allocations too.')) return;
+  const eventId = document.getElementById('event-select').value;
+  try {
+    const res = await fetch(`/api/problems/${id}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error(await res.text());
+
+    showNotification('Problem statement deleted!');
+    await Promise.all([loadProblems(eventId), loadTeams(eventId)]);
+  } catch (err) {
+    showNotification('Error deleting: ' + err.message, 'error');
+  }
+}
+
+// Synthesize alert sounds
+function playSound(type) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    if (type === 'success') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(440, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.15);
+      gain.gain.setValueAtTime(0.15, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.3);
+    } else if (type === 'reset') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(330, ctx.currentTime);
+      osc.frequency.setValueAtTime(220, ctx.currentTime + 0.1);
+      gain.gain.setValueAtTime(0.15, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.25);
+    }
+  } catch (e) {
+    console.error('Audio synthesizer blocked by browser policy:', e.message);
+  }
+}
+
+// Allocate Problem Statements
+async function allocateProblems() {
+  const eventId = document.getElementById('event-select').value;
+  if (!eventId) {
+    showNotification('Please select an event first!', 'error');
+    return;
+  }
+  if (problems.length === 0) {
+    showNotification('Add at least one problem statement first!', 'error');
+    return;
+  }
+  if (teams.length === 0) {
+    showNotification('No teams are registered for this event yet!', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('allocate-btn');
+  btn.disabled = true;
+  btn.innerHTML = '⚡ Running AI Engine...';
+
+  try {
+    const res = await fetch('/api/problems/allocate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ eventId })
+    });
+    if (!res.ok) {
+      const errText = await res.json();
+      throw new Error(errText.error || 'Allocation failed');
+    }
+    teams = await res.json();
+    playSound('success');
+    showNotification('AI Allocation complete! Statements distributed successfully.');
+    renderTeams();
+  } catch (err) {
+    showNotification('Allocation failed: ' + err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '💡 AI Allocate Statements';
+  }
+}
+
+// Reset Allocations
+async function resetAllocations() {
+  const eventId = document.getElementById('event-select').value;
+  if (!eventId) return;
+  if (!confirm('Are you sure you want to reset all allocations for this event?')) return;
+
+  const btn = document.getElementById('reset-btn');
+  btn.disabled = true;
+
+  try {
+    const res = await fetch('/api/problems/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ eventId })
+    });
+    if (!res.ok) throw new Error(await res.text());
+    teams = await res.json();
+    playSound('reset');
+    showNotification('All problem statement allocations have been cleared.');
+    renderTeams();
+  } catch (err) {
+    showNotification('Reset failed: ' + err.message, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// Initialize Page
+window.addEventListener('DOMContentLoaded', () => {
+  loadEvents();
+  
+  // Test if backend OpenAI is set up and update status
+  fetch('/api/problems/allocate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eventId: '000000000000000000000000' }) // Dummy ID to trigger parameter validation vs Auth key checks
+  })
+  .then(async r => {
+    const data = await r.json();
+    const statusSpan = document.getElementById('ai-status');
+    if (r.status === 401 || (data.error && data.error.includes('API key'))) {
+      statusSpan.textContent = '🔌 Key Offline (Random Fallback)';
+      statusSpan.className = 'badge badge-warning';
+    } else {
+      statusSpan.textContent = '🟢 AI Engine Online';
+      statusSpan.className = 'badge badge-mint';
+    }
+  })
+  .catch(() => {
+    document.getElementById('ai-status').textContent = '🔌 Key Offline (Random Fallback)';
+    document.getElementById('ai-status').className = 'badge badge-warning';
+  });
+});
+</script>
+</body>
+</html>

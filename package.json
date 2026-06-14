@@ -1,0 +1,22 @@
+{
+  "name": "smart-club-dashboard",
+  "version": "1.0.0",
+  "description": "Smart Club Performance Dashboard - Hackathon Project",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "nodemon server/index.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.18.2",
+    "mongoose": "^8.0.3",
+    "nodemailer": "^8.0.11",
+    "openai": "^4.28.0",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.3"
+  }
+}
